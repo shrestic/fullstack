@@ -1,14 +1,12 @@
 from datetime import UTC, datetime, timedelta
 
-import bcrypt
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
 from jose import JWTError, jwt
 
 from app.core.config import settings
 
-# bcrypt operates on at most 72 bytes; longer inputs raise in bcrypt >= 4.x,
-# so truncate consistently for both hashing and verification.
-BCRYPT_MAX_BYTES = 72
-BCRYPT_ROUNDS = 12
+password_hasher = PasswordHasher()
 ACCESS_TOKEN_COOKIE = "access_token"  # noqa: S105 - a cookie name, not a secret
 
 
@@ -49,11 +47,8 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     if not hashed_password:
         return False
     try:
-        return bcrypt.checkpw(
-            plain_password.encode("utf-8")[:BCRYPT_MAX_BYTES],
-            hashed_password.encode("utf-8"),
-        )
-    except ValueError, TypeError:
+        return password_hasher.verify(hashed_password, plain_password)
+    except VerificationError, InvalidHashError:
         return False
 
 
@@ -61,8 +56,4 @@ def get_password_hash(password: str) -> str:
     """
     Hash a password for storing.
     """
-    hashed = bcrypt.hashpw(
-        password.encode("utf-8")[:BCRYPT_MAX_BYTES],
-        bcrypt.gensalt(rounds=BCRYPT_ROUNDS),
-    )
-    return hashed.decode("utf-8")
+    return password_hasher.hash(password)

@@ -98,7 +98,7 @@ Prefer Pydantic models over raw dictionaries for input validation.
 
 - Implement JWT-based authentication
 - Use OAuth2PasswordBearer for token-based authentication
-- Store passwords with proper hashing (e.g., Bcrypt)
+- Store passwords with proper hashing (Argon2id via argon2-cffi)
 - Implement role-based access control
 - Use dependency injection for securing endpoints
 - Implement proper token refresh mechanisms

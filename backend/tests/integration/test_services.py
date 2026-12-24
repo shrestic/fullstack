@@ -22,8 +22,7 @@ class TestUserService:
         # verify password is hashed and original is not stored
         assert user.hashed_password is not None
         assert user.hashed_password != test_user_data["password"]
-        assert len(user.hashed_password) > 20  # bcrypt hash length
-        assert user.hashed_password.startswith("$2b$")
+        assert user.hashed_password.startswith("$argon2id$")
 
         # verify password verification works
         assert verify_password(test_user_data["password"], user.hashed_password) is True
@@ -63,7 +62,7 @@ class TestUserService:
         assert updated_user is not None
         assert updated_user.hashed_password is not None
         assert updated_user.hashed_password != new_password  # should be hashed
-        assert updated_user.hashed_password.startswith("$2b$")  # bcrypt hash format
+        assert updated_user.hashed_password.startswith("$argon2id$")
         # verify new password works
         assert verify_password(new_password, updated_user.hashed_password)
 

@@ -22,8 +22,7 @@ class TestPasswordSecurity:
 
         assert hashed is not None
         assert hashed != password
-        assert len(hashed) > 20  # bcrypt hashes are long
-        assert hashed.startswith("$2b$")  # bcrypt format
+        assert hashed.startswith("$argon2id$")
 
     def test_get_password_hash_different_for_same_password(self):
         """test salt makes same password produce different hashes"""
@@ -55,6 +54,21 @@ class TestPasswordSecurity:
         # empty password with valid hash should return false
         valid_hash = get_password_hash("test")
         assert verify_password("", valid_hash) is False
+
+    def test_verify_password_rejects_malformed_and_bcrypt_hashes(self):
+        """test hashes that are not argon2 verify as false instead of raising"""
+        bcrypt_hash = "$2b$12$kdCNOIlvTt.FtBRMumfkHuzJ0ybyQzQ/wvK2udT.K0XspW2Um8fFC"
+
+        assert verify_password("password", "not-a-hash") is False
+        assert verify_password("password", bcrypt_hash) is False
+
+    def test_verify_password_rejects_password_differing_after_72_bytes(self):
+        """test passwords sharing their first 72 bytes do not verify against each other"""
+        prefix = "A1b" + "x" * 69
+        first, second = prefix + "first", prefix + "second"
+
+        assert verify_password(second, get_password_hash(first)) is False
+        assert verify_password(first, get_password_hash(second)) is False
 
 
 @pytest.mark.unit

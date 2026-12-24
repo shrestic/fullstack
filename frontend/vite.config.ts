@@ -26,7 +26,7 @@ export default defineConfig({
 		globals: true,
 		coverage: {
 			provider: "v8",
-			include: ["src/**"],
+			include: ["src/**/*.{ts,tsx}"],
 			// Floors at today's numbers (UI is covered by E2E); raise them as unit tests land
 			thresholds: { lines: 10, functions: 2, branches: 20, statements: 10 },
 		},

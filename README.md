@@ -100,6 +100,9 @@ All settings come from `.env` (see `.env.example`); real environment variables w
 | `LOGIN_RATE_LIMIT_ATTEMPTS` / `_WINDOW_SECONDS` | `10` / `300` | Per client IP, on register, login and token |
 | `BACKEND_CORS_ORIGINS` | empty | Only for a frontend on another origin |
 
+The database password is fixed when its volume is first created. A new `.env` (for example
+after deleting it) does not change it: restore the old `.env`, or start over with `make delete-data`.
+
 Only the frontend container publishes ports. The database and the backend are reachable only
 inside the Compose network, in dev and in production.
 

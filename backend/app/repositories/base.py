@@ -85,8 +85,8 @@ class BaseRepository[ModelType: Any]:
         total = await self.db.execute(count_query)
         total = total.scalar_one()
 
-        # Apply pagination
-        query = query.offset(skip).limit(limit)
+        # Apply pagination, in a stable order so pages never overlap
+        query = query.order_by(self.model.id).offset(skip).limit(limit)
 
         # Execute query
         result = await self.db.execute(query)

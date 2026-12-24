@@ -55,8 +55,6 @@ class Settings:
     POSTGRES_PASSWORD: str = os.getenv("POSTGRES_PASSWORD", "postgres")
     POSTGRES_DB: str = os.getenv("POSTGRES_DB", "app")
 
-    CLIENT_IDS: str = os.getenv("CLIENT_IDS", "")
-
     @property
     def SQLALCHEMY_DATABASE_URI(self) -> str:
         return f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
@@ -69,7 +67,6 @@ class Settings:
             "database": f"{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}",
             "cors_origins": self.BACKEND_CORS_ORIGINS,
             "cookie_secure": self.COOKIE_SECURE,
-            "client_ids": len([i for i in self.CLIENT_IDS.split(",") if i]),
             "token_expire_minutes": self.ACCESS_TOKEN_EXPIRE_MINUTES,
             "login_rate_limit": f"{self.LOGIN_RATE_LIMIT_ATTEMPTS}/{self.LOGIN_RATE_LIMIT_WINDOW_SECONDS}s",
         }

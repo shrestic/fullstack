@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.db.session import get_db
 from app.main import app
-from tests.conftest import TEST_CLIENT_ID
 
 
 @pytest.mark.functional
@@ -40,15 +39,6 @@ class TestRequestLogging:
             ("GET", "/api/v1/users/{id}", 401)
         ]
 
-    async def test_client_id_rejection_is_logged(
-        self, client: AsyncClient, caplog: pytest.LogCaptureFixture
-    ):
-        caplog.set_level(logging.INFO, logger="app.request")
-
-        await client.get("/api/v1/users/me", headers={"X-Client-ID": "unknown"})
-
-        assert [r.status for r in caplog.records if r.name == "app.request"] == [403]
-
     async def test_validation_failure_logs_fields_not_values(
         self, client: AsyncClient, caplog: pytest.LogCaptureFixture
     ):
@@ -75,7 +65,7 @@ async def test_unhandled_error_is_logged_with_stack_and_request_id(
         async with AsyncClient(transport=transport, base_url="http://test") as client:
             response = await client.get(
                 "/test-broken",
-                headers={"X-Request-ID": "trace-me-123", "X-Client-ID": TEST_CLIENT_ID},
+                headers={"X-Request-ID": "trace-me-123"},
             )
     finally:
         app.router.routes.pop()

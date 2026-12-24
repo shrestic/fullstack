@@ -1,6 +1,5 @@
 from fastapi import FastAPI
 from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
-from fastapi.openapi.utils import get_openapi
 from starlette.responses import HTMLResponse
 
 
@@ -12,37 +11,6 @@ def setup_swagger_documentation(app: FastAPI, api_prefix: str) -> None:
         app: FastAPI application
         api_prefix: API prefix for documentation endpoints
     """
-
-    # Override OpenAPI schema
-    def custom_openapi():
-        if app.openapi_schema:
-            return app.openapi_schema
-
-        openapi_schema = get_openapi(
-            title=app.title,
-            version="1.0.0",
-            description="FastAPI application with SQLAlchemy and PostgreSQL",
-            routes=app.routes,
-        )
-        # Add global parameter
-        for path in openapi_schema["paths"].values():
-            for method in path.values():
-                parameters = method.get("parameters", [])
-                parameters.append(
-                    {
-                        "name": "X-Client-ID",
-                        "in": "header",
-                        "required": False,
-                        "description": "Client ID for authentication",
-                        "schema": {"type": "string"},
-                    }
-                )
-                method["parameters"] = parameters
-        app.openapi_schema = openapi_schema
-        return app.openapi_schema
-
-    # Set the custom OpenAPI schema
-    app.openapi = custom_openapi
 
     @app.get(f"{api_prefix}/docs", include_in_schema=False)
     async def custom_swagger_ui_html() -> HTMLResponse:

@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession, c
 from testcontainers.community.postgres import PostgresContainer
 
 from alembic import command
-from app.core.config import settings
 from app.db.session import get_db
 from app.main import app
 from app.models.user import User, UserRole
@@ -18,14 +17,6 @@ from app.schemas.user import UserCreate
 from app.services.user_service import UserService
 
 POSTGRES_IMAGE = "postgres:19-alpine"  # the version compose.yaml runs
-
-
-TEST_CLIENT_ID = "test-client"
-
-
-@pytest.fixture(autouse=True)
-def accepted_client_id(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "CLIENT_IDS", TEST_CLIENT_ID)
 
 
 @pytest.fixture(scope="session")
@@ -138,7 +129,6 @@ async def client(db_session: AsyncSession) -> AsyncIterator[AsyncClient]:
     async with AsyncClient(
         transport=ASGITransport(app=app),
         base_url="http://test",
-        headers={"X-Client-ID": TEST_CLIENT_ID},
     ) as ac:
         yield ac
     app.dependency_overrides.clear()

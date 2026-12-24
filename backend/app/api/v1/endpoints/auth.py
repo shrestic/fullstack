@@ -7,6 +7,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 
 from app.core.config import settings
 from app.core.security import ACCESS_TOKEN_COOKIE, create_access_token
+from app.dependencies.rate_limit import limit_password_attempts
 from app.dependencies.services import get_user_service
 from app.dtos.custom_response_dto import CustomResponse
 from app.exceptions.http_exceptions import BadRequestError, UnauthorizedError
@@ -27,6 +28,7 @@ def create_user_token(user: User) -> str:
 
 @router.post(
     "/register",
+    dependencies=[Depends(limit_password_attempts)],
     response_model=CustomResponse[UserResponse],
     status_code=status.HTTP_201_CREATED,
     summary="Create a new user",
@@ -56,6 +58,7 @@ async def create_user(
 
 @router.post(
     "/login",
+    dependencies=[Depends(limit_password_attempts)],
     response_model=CustomResponse[UserResponse],
     status_code=status.HTTP_200_OK,
     summary="Login a user",
@@ -104,6 +107,7 @@ async def logout_user() -> JSONResponse:
 
 @router.post(
     "/token",
+    dependencies=[Depends(limit_password_attempts)],
     summary="Get a bearer token",
     description="OAuth2 password flow for Swagger's Authorize button and scripts",
 )

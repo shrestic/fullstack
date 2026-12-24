@@ -64,3 +64,15 @@ class ServerError(BaseCustomError):
         super().__init__(
             detail=detail, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, error_code=error_code
         )
+
+
+class TooManyRequestsError(BaseCustomError):
+    """Exception raised when a client sends too many attempts"""
+
+    def __init__(self, retry_after_seconds: int, error_code: str = "TOO_MANY_ATTEMPTS"):
+        self.headers = {"Retry-After": str(retry_after_seconds)}
+        super().__init__(
+            detail=f"Too many attempts. Try again in {retry_after_seconds} seconds.",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            error_code=error_code,
+        )

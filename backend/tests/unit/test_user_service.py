@@ -1,4 +1,5 @@
 import contextlib
+import threading
 from typing import Literal
 from unittest.mock import AsyncMock, patch
 
@@ -16,13 +17,19 @@ BCRYPT_HASH = "$2b$12$kdCNOIlvTt.FtBRMumfkHuzJ0ybyQzQ/wvK2udT.K0XspW2Um8fFC"
 
 
 class RecordingPasswordHasher(PasswordHasher):
-    """The real argon2 hasher, noting which hashes it verified"""
+    """The real argon2 hasher, noting which thread each call ran on and which hashes it verified"""
 
     def __init__(self) -> None:
         super().__init__()
+        self.threads: list[threading.Thread] = []
         self.verified_parameters: list[Parameters] = []
 
+    def hash(self, password: str | bytes, *, salt: bytes | None = None) -> str:
+        self.threads.append(threading.current_thread())
+        return super().hash(password, salt=salt)
+
     def verify(self, hash: str | bytes, password: str | bytes) -> Literal[True]:  # noqa: A002
+        self.threads.append(threading.current_thread())
         with contextlib.suppress(InvalidHashError):
             text_hash = hash if isinstance(hash, str) else hash.decode()
             self.verified_parameters.append(extract_parameters(text_hash))
@@ -59,7 +66,7 @@ REJECTED_LOGINS = {
 
 @pytest.mark.unit
 class TestPasswordWork:
-    """rejected logins cost one real argon2 verification"""
+    """rejected logins cost one real argon2 verification, all hashing runs off the event loop"""
 
     @pytest.mark.parametrize("user_factory", REJECTED_LOGINS.values(), ids=REJECTED_LOGINS.keys())
     async def test_rejected_login_does_the_work_of_a_wrong_password(
@@ -71,6 +78,42 @@ class TestPasswordWork:
 
         assert result is None
         assert password_hasher.verified_parameters == [REAL_PARAMETERS]
+
+    @pytest.mark.parametrize("user_factory", REJECTED_LOGINS.values(), ids=REJECTED_LOGINS.keys())
+    async def test_login_verifies_off_the_event_loop(
+        self, password_hasher: RecordingPasswordHasher, user_factory
+    ):
+        user = user_factory()
+        service = service_finding(user)
+        password_hasher.threads.clear()
+
+        await service.authenticate("known@example.com", "WrongPassword123")
+
+        assert password_hasher.threads
+        assert threading.current_thread() not in password_hasher.threads
+
+    async def test_register_hashes_off_the_event_loop(
+        self, password_hasher: RecordingPasswordHasher
+    ):
+        service = service_finding(None)
+        user_create = UserCreate(
+            email="new@example.com", password="NewPassword123", first_name="New", last_name="User"
+        )
+
+        await service.create(user_create)
+
+        assert password_hasher.threads
+        assert threading.current_thread() not in password_hasher.threads
+
+    async def test_password_update_hashes_off_the_event_loop(
+        self, password_hasher: RecordingPasswordHasher
+    ):
+        service = service_finding(user_with_hash(None))
+
+        await service.update(1, {"password": "NewPassword123"})
+
+        assert password_hasher.threads
+        assert threading.current_thread() not in password_hasher.threads
 
 
 @pytest.mark.unit

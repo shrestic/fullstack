@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,7 +28,9 @@ class UserService:
     async def authenticate(self, email: str, password: str) -> User | None:
         """The user these credentials belong to, or None"""
         user = await self.user_repo.get_by_email(email)
-        is_password_correct = verify_password(password, user.hashed_password if user else None)
+        is_password_correct = await asyncio.to_thread(
+            verify_password, password, user.hashed_password if user else None
+        )
         if user is None or not is_password_correct:
             reason = "unknown email" if user is None else "wrong password"
             logger.info(
@@ -69,7 +72,7 @@ class UserService:
 
     async def create(self, obj_in: UserCreate) -> User:
         """Create a new user"""
-        hashed_password = get_password_hash(obj_in.password)
+        hashed_password = await asyncio.to_thread(get_password_hash, obj_in.password)
 
         # Create user object
         db_obj = obj_in.model_dump()
@@ -96,8 +99,8 @@ class UserService:
 
         # Handle password update separately
         if filtered_update_data.get("password"):
-            filtered_update_data["hashed_password"] = get_password_hash(
-                filtered_update_data["password"]
+            filtered_update_data["hashed_password"] = await asyncio.to_thread(
+                get_password_hash, filtered_update_data["password"]
             )
             del filtered_update_data["password"]  # remove plaintext password
 

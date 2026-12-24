@@ -15,7 +15,7 @@ class Settings:
     APP_ENV: str = os.getenv("APP_ENV", "development")
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
     API_V1_STR: str = os.getenv("API_V1_STR", "/api/v1")
-    SECRET_KEY: str = os.getenv("SECRET_KEY", secrets.token_urlsafe(32))
+    SECRET_KEY: str = os.getenv("SECRET_KEY") or secrets.token_urlsafe(32)
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(
         os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 60 * 24 * 8)
     )  # 8 days
@@ -34,7 +34,7 @@ class Settings:
     BACKEND_CORS_ORIGINS: list[str] = []
 
     def __init__(self):
-        if self.is_production and "SECRET_KEY" not in os.environ:
+        if self.is_production and not os.getenv("SECRET_KEY"):
             raise RuntimeError("SECRET_KEY must be set in production: tokens must survive restarts")
         cors_origins = os.getenv("BACKEND_CORS_ORIGINS", "")
         if cors_origins.startswith("[") and cors_origins.endswith("]"):

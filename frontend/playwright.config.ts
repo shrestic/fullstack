@@ -1,5 +1,5 @@
 // Layer 4: Playwright E2E against the real backend on a throwaway Postgres.
-// `pnpm run e2e` (Docker running) starts everything the tests need; ports and the DB container
+// `npm run e2e` (Docker running) starts everything the tests need; ports and the DB container
 // come from a hash of this checkout's path, so parallel checkouts never collide.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -141,7 +141,7 @@ export default defineConfig({
 		...backendServers,
 		{
 			// The frontend must call the backend under test: point its API base URL variable at it.
-			command: `pnpm run build && pnpm exec vite preview --port ${FRONTEND_PORT} --strictPort`,
+			command: `vite build && vite preview --port ${FRONTEND_PORT} --strictPort`,
 			url: FRONTEND_URL,
 			// The production build, served by vite preview, which proxies /api to the backend under test.
 			env: process.env["E2E_BACKEND_URL"]

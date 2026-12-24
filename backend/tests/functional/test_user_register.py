@@ -1,8 +1,7 @@
 import pytest
-from httpx import AsyncClient
 from fastapi import status
+from httpx import AsyncClient
 
-from app.core.security import create_access_token
 from app.models.user import User, UserRole
 
 
@@ -37,9 +36,7 @@ class TestUserRegistration:
         assert "hashed_password" not in data["data"]  # sensitive data excluded
 
     # NOTE
-    async def test_register_user_duplicate_email(
-        self, client: AsyncClient, created_user: User
-    ):
+    async def test_register_user_duplicate_email(self, client: AsyncClient, created_user: User):
         """useful because duplication check and handle is endpoint layer"""
         user_data = {
             "email": created_user.email,  # duplicate email

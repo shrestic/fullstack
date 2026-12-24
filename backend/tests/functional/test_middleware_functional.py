@@ -1,16 +1,13 @@
 import pytest
-import pytest_asyncio
-from httpx import ASGITransport, AsyncClient
 from fastapi import status
+from httpx import ASGITransport, AsyncClient
 
 
 @pytest.mark.functional
 class TestClientIdMiddlewareFunctional:
     """functional tests for client id middleware in full app context"""
 
-    async def test_middleware_blocks_request_without_client_id(
-        self, client: AsyncClient
-    ):
+    async def test_middleware_blocks_request_without_client_id(self, client: AsyncClient):
         """test middleware blocks api requests without client id header"""
         # client fixture already includes X-Client-ID, so create new client without it
         from app.main import app

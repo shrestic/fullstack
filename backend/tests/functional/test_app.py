@@ -1,6 +1,6 @@
 import pytest
-from httpx import AsyncClient
 from fastapi import status
+from httpx import AsyncClient
 
 
 @pytest.mark.functional
@@ -42,9 +42,7 @@ class TestErrorHandling:
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
     async def test_missing_content_type(self, client: AsyncClient):
-        response = await client.post(
-            "/api/v1/auth/register", content='{"test": "data"}'
-        )
+        response = await client.post("/api/v1/auth/register", content='{"test": "data"}')
         # fastapi should handle this gracefully
         assert response.status_code in [
             status.HTTP_422_UNPROCESSABLE_CONTENT,

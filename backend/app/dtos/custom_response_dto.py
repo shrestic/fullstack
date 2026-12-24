@@ -1,12 +1,14 @@
-from typing import TypeVar, Generic, Optional, List
+from typing import TypeVar
+
 from pydantic import BaseModel
 
 # Generic type for your data
-T = TypeVar('T')
+T = TypeVar("T")
 
-class CustomResponse(BaseModel, Generic[T]):
+
+class CustomResponse[T](BaseModel):
     success: bool = True
-    data: Optional[T] = None
-    message: Optional[str] = None
-    errors: Optional[List[str]] = None
-    error_code: Optional[str] = None
+    data: T | None = None
+    message: str | None = None
+    errors: list[str] | None = None
+    error_code: str | None = None

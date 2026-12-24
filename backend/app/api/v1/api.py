@@ -1,8 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import health
-from app.api.v1.endpoints import users
-from app.api.v1.endpoints import auth
+from app.api.v1.endpoints import auth, health, users
 
 api_router = APIRouter()
 

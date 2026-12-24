@@ -1,9 +1,8 @@
 import pytest
-from httpx import AsyncClient
 from fastapi import status
+from httpx import AsyncClient
 
-from app.core.security import create_access_token
-from app.models.user import User, UserRole
+from app.models.user import User
 
 
 @pytest.mark.functional
@@ -11,9 +10,7 @@ from app.models.user import User, UserRole
 class TestUserAuthentication:
     """test user authentication endpoints"""
 
-    async def test_login_success(
-        self, client: AsyncClient, created_user: User, test_user_data
-    ):
+    async def test_login_success(self, client: AsyncClient, created_user: User, test_user_data):
         """test successful user login"""
         login_data = {
             "email": created_user.email,
@@ -44,9 +41,7 @@ class TestUserAuthentication:
         assert data["error_code"] == "INVALID_CREDENTIALS"
         assert "Invalid email or password" in data["errors"][0]
 
-    async def test_login_invalid_password(
-        self, client: AsyncClient, created_user: User
-    ):
+    async def test_login_invalid_password(self, client: AsyncClient, created_user: User):
         """test login fails with wrong password"""
         login_data = {"email": created_user.email, "password": "WrongPassword123"}
 

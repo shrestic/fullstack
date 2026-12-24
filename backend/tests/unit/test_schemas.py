@@ -1,8 +1,8 @@
 import pytest
 from pydantic import ValidationError
 
-from app.schemas.user import UserCreate, UserUpdate, UserLogin, UserResponse
 from app.models.user import UserRole
+from app.schemas.user import UserCreate, UserLogin, UserUpdate
 
 
 @pytest.mark.unit
@@ -52,9 +52,7 @@ class TestUserCreateSchema:
         with pytest.raises(ValidationError) as exc_info:
             UserCreate(**data)
 
-        assert "Password must contain at least one uppercase letter" in str(
-            exc_info.value
-        )
+        assert "Password must contain at least one uppercase letter" in str(exc_info.value)
 
     def test_password_validation_no_lowercase(self):
         """test password validation fails without lowercase"""
@@ -68,9 +66,7 @@ class TestUserCreateSchema:
         with pytest.raises(ValidationError) as exc_info:
             UserCreate(**data)
 
-        assert "Password must contain at least one lowercase letter" in str(
-            exc_info.value
-        )
+        assert "Password must contain at least one lowercase letter" in str(exc_info.value)
 
     def test_password_validation_too_short(self):
         """test password validation fails if too short"""

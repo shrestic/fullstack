@@ -1,7 +1,6 @@
 import pytest
-import pytest_asyncio
-from httpx import AsyncClient
 from fastapi import status
+from httpx import AsyncClient
 
 from app.core.security import create_access_token
 from app.models.user import User, UserRole
@@ -19,9 +18,7 @@ async def create_auth_headers(user_email: str):
 class TestUserEndpointsWithAuth:
     """test user endpoints requiring authentication"""
 
-    async def test_get_current_user_success(
-        self, client: AsyncClient, created_user: User
-    ):
+    async def test_get_current_user_success(self, client: AsyncClient, created_user: User):
         """test getting current user info"""
         headers = await create_auth_headers(created_user.email)
 
@@ -111,10 +108,7 @@ class TestUserEndpointsWithAuth:
 
 @pytest.mark.functional
 class TestUserEndpointsWithRoleAuth:
-
-    async def test_get_all_users_user_forbidden(
-        self, client: AsyncClient, created_user
-    ):
+    async def test_get_all_users_user_forbidden(self, client: AsyncClient, created_user):
         headers = await create_auth_headers(created_user.email)
 
         response = await client.get("/api/v1/users/", headers=headers)
@@ -171,9 +165,7 @@ class TestFullUserFlow:
             "last_name": "Flow",
         }
 
-        register_response = await client.post(
-            "/api/v1/auth/register", json=registration_data
-        )
+        register_response = await client.post("/api/v1/auth/register", json=registration_data)
         assert register_response.status_code == status.HTTP_201_CREATED
 
         user_data = register_response.json()["data"]

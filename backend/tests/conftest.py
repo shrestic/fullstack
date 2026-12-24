@@ -3,12 +3,12 @@ from collections.abc import AsyncIterator, Iterator
 
 import pytest
 import pytest_asyncio
-from alembic import command
 from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession, create_async_engine
 from testcontainers.community.postgres import PostgresContainer
 
+from alembic import command
 from app.core.config import settings
 from app.db.session import get_db
 from app.main import app
@@ -96,9 +96,7 @@ async def test_user_create(test_user_data) -> UserCreate:
 
 
 @pytest_asyncio.fixture
-async def created_user(
-    db_session, user_service: UserService, test_user_create: UserCreate
-) -> User:
+async def created_user(db_session, user_service: UserService, test_user_create: UserCreate) -> User:
     """create and return test user in database"""
     user = await user_service.create(test_user_create)
     await db_session.commit()
@@ -120,9 +118,7 @@ async def test_admin_data() -> dict:
 
 
 @pytest_asyncio.fixture
-async def created_admin(
-    db_session, user_service: UserService, test_admin_data: dict
-) -> User:
+async def created_admin(db_session, user_service: UserService, test_admin_data: dict) -> User:
     """create and return test admin user in database"""
     admin_create = UserCreate(**test_admin_data)
     admin = await user_service.create(admin_create)

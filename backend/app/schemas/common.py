@@ -1,16 +1,18 @@
-from typing import Any, Dict, Generic, List, Optional, TypeVar, Union
-from pydantic import BaseModel, Field
-from datetime import datetime
+from typing import TypeVar
 
-T = TypeVar('T')
+from pydantic import BaseModel
 
-class PaginatedResponse(BaseModel, Generic[T]):
+T = TypeVar("T")
+
+
+class PaginatedResponse[T](BaseModel):
     """
     Generic paginated response schema.
-    
+
     This schema is used for API responses that return paginated lists of items.
     """
-    items: List[T]
+
+    items: list[T]
     total: int
     page: int
     size: int

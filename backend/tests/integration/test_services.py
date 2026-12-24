@@ -1,11 +1,10 @@
 import pytest
-import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.user_service import UserService
-from app.schemas.user import UserCreate, UserUpdate
-from app.models.user import User
 from app.core.security import verify_password
+from app.models.user import User
+from app.schemas.user import UserCreate, UserUpdate
+from app.services.user_service import UserService
 
 
 @pytest.mark.integration
@@ -30,9 +29,7 @@ class TestUserService:
         assert verify_password(test_user_data["password"], user.hashed_password) is True
         assert verify_password("wrongpassword", user.hashed_password) is False
 
-    async def test_get_all_users(
-        self, user_service: UserService, db_session: AsyncSession
-    ) -> None:
+    async def test_get_all_users(self, user_service: UserService, db_session: AsyncSession) -> None:
         # create multiple users
         users_data = [
             {

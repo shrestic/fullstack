@@ -1,11 +1,12 @@
-import pytest
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from unittest.mock import patch
 
+import pytest
+
 from app.core.security import (
+    create_access_token,
     get_password_hash,
     verify_password,
-    create_access_token,
     verify_token,
 )
 

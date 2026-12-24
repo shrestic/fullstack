@@ -1,20 +1,15 @@
 import pytest
-import pytest_asyncio
-from sqlalchemy import func
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.user import User, UserRole
+from app.models.user import User
 from app.repositories.user import UserRepository
-from app.repositories.base import BaseRepository
 
 
 @pytest.mark.integration
 class TestUserRepository:
     """test user repository database operations"""
 
-    async def test_create_user(
-        self, user_repository: UserRepository, test_user_data: dict
-    ):
+    async def test_create_user(self, user_repository: UserRepository, test_user_data: dict):
         """test creating user in database"""
         user_data = test_user_data.copy()
         del user_data["password"]  # repository doesn't handle password
@@ -33,9 +28,7 @@ class TestUserRepository:
         assert user.is_verified is False
         assert user.created_at is not None
 
-    async def test_get_user_by_id(
-        self, user_repository: UserRepository, created_user: User
-    ):
+    async def test_get_user_by_id(self, user_repository: UserRepository, created_user: User):
         """test retrieving user by id"""
         user = await user_repository.get(created_user.id)
 
@@ -49,9 +42,7 @@ class TestUserRepository:
         user = await user_repository.get(99999)
         assert user is None
 
-    async def test_get_user_by_email(
-        self, user_repository: UserRepository, created_user: User
-    ):
+    async def test_get_user_by_email(self, user_repository: UserRepository, created_user: User):
         """test retrieving user by email"""
         user = await user_repository.get_by_email(created_user.email)
 
@@ -70,9 +61,7 @@ class TestUserRepository:
 
         # test mixed case
         mixed_case_email = (
-            "TeSt@ExAmPlE.cOm"
-            if created_user.email == "test@example.com"
-            else created_user.email
+            "TeSt@ExAmPlE.cOm" if created_user.email == "test@example.com" else created_user.email
         )
         if created_user.email == "test@example.com":
             user = await user_repository.get_by_email(mixed_case_email)
@@ -92,9 +81,7 @@ class TestUserRepository:
         """test updating user in database"""
         update_data = {"first_name": "Updated", "last_name": "Name", "is_active": False}
 
-        updated_user = await user_repository.update(
-            id=created_user.id, obj_in=update_data
-        )
+        updated_user = await user_repository.update(id=created_user.id, obj_in=update_data)
         await db_session.commit()
 
         assert updated_user is not None

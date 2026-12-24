@@ -1,4 +1,5 @@
 from typing import Annotated
+
 from fastapi import APIRouter, Depends, status
 from fastapi.security import OAuth2PasswordRequestForm
 
@@ -13,24 +14,23 @@ from app.utils.response import create_response
 
 router = APIRouter()
 
+
 @router.post(
     "/register",
     response_model=CustomResponse[UserResponse],
     status_code=status.HTTP_201_CREATED,
     summary="Create a new user",
-    description="Create a new user with the provided details"
+    description="Create a new user with the provided details",
 )
 async def create_user(
-    user_in: UserCreate,
-    user_service: UserService = Depends(get_user_service)
+    user_in: UserCreate, user_service: UserService = Depends(get_user_service)
 ) -> CustomResponse[UserResponse]:
-    
+
     existing_user = await user_service.get_by_email(user_in.email)
 
     if existing_user:
         raise BadRequestError(
-            error_code="USER_ALREADY_EXISTS",
-            detail="User with this email already exists"            
+            error_code="USER_ALREADY_EXISTS", detail="User with this email already exists"
         )
 
     user_in.role = UserRole.USER.value
@@ -38,8 +38,9 @@ async def create_user(
     return create_response(
         data=UserResponse.model_validate(user),
         message="User created successfully",
-        status_code=status.HTTP_201_CREATED
+        status_code=status.HTTP_201_CREATED,
     )
+
 
 # login
 @router.post(
@@ -47,53 +48,40 @@ async def create_user(
     response_model=CustomResponse[UserResponse],
     status_code=status.HTTP_200_OK,
     summary="Login a user",
-    description="Login a user with the provided credentials"
+    description="Login a user with the provided credentials",
 )
 async def login_user(
-    user_in: UserLogin,
-    user_service: UserService = Depends(get_user_service)
+    user_in: UserLogin, user_service: UserService = Depends(get_user_service)
 ) -> CustomResponse[str]:
     user = await user_service.get_by_email(user_in.email)
 
     if not user or not verify_password(user_in.password, user.hashed_password):
         raise UnauthorizedError(
-            error_code="INVALID_CREDENTIALS",
-            detail="Invalid email or password"
+            error_code="INVALID_CREDENTIALS", detail="Invalid email or password"
         )
-    
-    user_dict = {
-        "email": user.email,
-        "first_name": user.first_name,
-        "last_name": user.last_name
-    }
+
+    user_dict = {"email": user.email, "first_name": user.first_name, "last_name": user.last_name}
 
     token = create_access_token(data=user_dict)
 
     return create_response(
-        data=token,
-        message="User logged in successfully",
-        status_code=status.HTTP_200_OK
+        data=token, message="User logged in successfully", status_code=status.HTTP_200_OK
     )
 
 
 @router.post("/token")
 async def generate_token(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
-    user_service: UserService = Depends(get_user_service)
+    user_service: UserService = Depends(get_user_service),
 ):
     user = await user_service.get_by_email(form_data.username)
 
     if not user or not verify_password(form_data.password, user.hashed_password):
         raise UnauthorizedError(
-            error_code="INVALID_CREDENTIALS",
-            detail="Invalid email or password"
+            error_code="INVALID_CREDENTIALS", detail="Invalid email or password"
         )
-    
-    user_dict = {
-        "email": user.email,
-        "first_name": user.first_name,
-        "last_name": user.last_name
-    }
+
+    user_dict = {"email": user.email, "first_name": user.first_name, "last_name": user.last_name}
 
     token = create_access_token(data=user_dict)
 

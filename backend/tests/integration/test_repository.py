@@ -1,11 +1,11 @@
+from typing import Any
+
 import pytest
 import pytest_asyncio
-import uuid
-from typing import Dict, Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.user import UserRole
 from app.repositories.user import UserRepository
-from app.models.user import User, UserRole
 
 
 @pytest_asyncio.fixture
@@ -15,7 +15,7 @@ async def populated_repository(
     # create some variatio of users
     test_users = [
         {
-            "email": f"alice.smith@techcorp.com",
+            "email": "alice.smith@techcorp.com",
             "hashed_password": "hash1",
             "first_name": "Alice",
             "last_name": "Smith",
@@ -23,7 +23,7 @@ async def populated_repository(
             "is_active": True,
         },
         {
-            "email": f"bob.jones@techcorp.com",
+            "email": "bob.jones@techcorp.com",
             "hashed_password": "hash2",
             "first_name": "Bob",
             "last_name": "Jones",
@@ -31,7 +31,7 @@ async def populated_repository(
             "is_active": True,
         },
         {
-            "email": f"charlie.brown@startup.io",
+            "email": "charlie.brown@startup.io",
             "hashed_password": "hash3",
             "first_name": "Charlie",
             "last_name": "Brown",
@@ -53,7 +53,9 @@ async def populated_repository(
 class TestBaseRepository:
     """test base repository functionality with user model"""
 
-    async def test_get_multi_no_filters(self, user_repository: UserRepository, db_session: AsyncSession):
+    async def test_get_multi_no_filters(
+        self, user_repository: UserRepository, db_session: AsyncSession
+    ):
         # create multiple users
         users_data = [
             {
@@ -74,7 +76,9 @@ class TestBaseRepository:
         assert total == 5
         assert all(user.email.startswith("user") for user in users)
 
-    async def test_contains_filter(self, populated_repository: tuple[UserRepository, list[Any]], db_session):
+    async def test_contains_filter(
+        self, populated_repository: tuple[UserRepository, list[Any]], db_session
+    ):
         """test contains filter works case insensitively"""
         user_repository, created_users = populated_repository
 
@@ -88,12 +92,16 @@ class TestBaseRepository:
         for user in users:
             assert "techcorp" in user.email.lower()
 
-    async def test_combined_filters(self, populated_repository: tuple[UserRepository, list[Any]], db_session):
+    async def test_combined_filters(
+        self, populated_repository: tuple[UserRepository, list[Any]], db_session
+    ):
         """test multiple filters applied together"""
         user_repository, created_users = populated_repository
 
         # get active admin users
-        users, total = await user_repository.get_multi(filters={"is_active": True, "role": UserRole.ADMIN.value})
+        users, total = await user_repository.get_multi(
+            filters={"is_active": True, "role": UserRole.ADMIN.value}
+        )
 
         assert total == 1  # only bob is active admin
         assert len(users) == 1
@@ -102,18 +110,24 @@ class TestBaseRepository:
             assert user.is_active is True
             assert user.role == UserRole.ADMIN.value
 
-    async def test_pagination_with_filters(self, populated_repository: tuple[UserRepository, list[Any]], db_session):
+    async def test_pagination_with_filters(
+        self, populated_repository: tuple[UserRepository, list[Any]], db_session
+    ):
         """test pagination works correctly with filters"""
         user_repository, created_users = populated_repository
 
         # get first 1 active user
-        page1_users, total = await user_repository.get_multi(skip=0, limit=1, filters={"is_active": True})
+        page1_users, total = await user_repository.get_multi(
+            skip=0, limit=1, filters={"is_active": True}
+        )
 
         assert total == 2  # total active users (alice, bob)
         assert len(page1_users) == 1  # but only 1 returned due to limit
 
         # get next page
-        page2_users, total = await user_repository.get_multi(skip=1, limit=1, filters={"is_active": True})
+        page2_users, total = await user_repository.get_multi(
+            skip=1, limit=1, filters={"is_active": True}
+        )
 
         assert total == 2  # total still 2
         assert len(page2_users) == 1  # 1 remaining user

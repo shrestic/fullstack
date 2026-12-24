@@ -48,6 +48,9 @@ ignore = ["E501"]
 "tests/**" = ["S101", "S105", "S106", "PLR2004"]
 "scripts/**" = ["S603", "S607"]
 
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.params.Depends"]
+
 [tool.ruff.lint.pylint]
 max-args = 6
 

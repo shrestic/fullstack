@@ -3,10 +3,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 
+
 def setup_cors_middleware(app: FastAPI) -> None:
     """
     Set up CORS middleware for the application.
-    
+
     Args:
         app: FastAPI application instance
     """

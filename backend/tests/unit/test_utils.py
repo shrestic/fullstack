@@ -1,8 +1,8 @@
 import pytest
 from fastapi.responses import JSONResponse
 
-from app.utils.response import create_response
 from app.dtos.custom_response_dto import CustomResponse
+from app.utils.response import create_response
 
 
 @pytest.mark.unit
@@ -146,9 +146,7 @@ class TestCustomResponseDTO:
     def test_custom_response_dto_with_data(self):
         """test dto with typed data"""
         data = {"user_id": 1, "username": "test"}
-        response = CustomResponse[dict](
-            success=True, data=data, message="user retrieved"
-        )
+        response = CustomResponse[dict](success=True, data=data, message="user retrieved")
 
         assert response.success is True
         assert response.data == data

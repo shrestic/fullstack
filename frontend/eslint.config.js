@@ -1,4 +1,4 @@
-import { fixupPluginRules } from "@eslint/compat";
+import { fixupConfigRules, fixupPluginRules } from "@eslint/compat";
 import eslintJS from "@eslint/js";
 import tsParser from "@typescript-eslint/parser";
 
@@ -14,6 +14,8 @@ import typescriptEslint from "typescript-eslint";
 
 const patchedReactHooksPlugin = fixupPluginRules(eslintPluginReactHooks);
 const patchedImportPlugin = fixupPluginRules(eslintPluginImport);
+// eslint-plugin-react and jsx-a11y still use APIs ESLint 10 removed; @eslint/compat shims them.
+const patchedJsxA11yPlugin = fixupPluginRules(jsxA11yPlugin);
 
 const baseESLintConfig = {
 	name: "eslint",
@@ -95,7 +97,7 @@ const typescriptConfig = {
 
 const reactConfig = {
 	name: "react",
-	extends: [eslintPluginReact.configs.flat["jsx-runtime"]],
+	extends: fixupConfigRules(eslintPluginReact.configs.flat["jsx-runtime"]),
 	plugins: {
 		"react-hooks": patchedReactHooksPlugin,
 		"react-refresh": eslintPluginReactRefresh,
@@ -134,7 +136,7 @@ const jsxA11yConfig = {
 	name: "jsxA11y",
 	...jsxA11yPlugin.flatConfigs.recommended,
 	plugins: {
-		"jsx-a11y": jsxA11yPlugin,
+		"jsx-a11y": patchedJsxA11yPlugin,
 	},
 	rules: {
 		"jsx-a11y/alt-text": ["error", { elements: ["img"], img: ["Image"] }],
@@ -159,7 +161,7 @@ const unicornConfig = {
 		"unicorn/no-console-spaces": "error",
 		"unicorn/no-null": "off",
 		"unicorn/filename-case": "off",
-		"unicorn/prevent-abbreviations": [
+		"unicorn/name-replacements": [
 			"error",
 			{
 				replacements: {

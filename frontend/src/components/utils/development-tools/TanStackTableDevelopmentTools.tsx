@@ -5,6 +5,6 @@ export const TanStackTableDevelopmentTools = isProduction
 	? (): null => null
 	: React.lazy(() =>
 			import("@tanstack/react-table-devtools").then((result) => ({
-				default: result.ReactTableDevtools,
+				default: result.TableDevtoolsPanel,
 			}))
 		);

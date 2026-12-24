@@ -1,5 +1,11 @@
-ignoredBuiltDependencies:
-  - "@swc/core"
-  - "@tailwindcss/oxide"
-  - esbuild
-  - msw
+allowBuilds:
+  '@swc/core': false
+permissions:
+  '@tanstack/react-router':
+    skills: false
+  '@tanstack/react-table':
+    skills: false
+  '@tanstack/react-table-devtools':
+    skills: false
+  '@tanstack/router-plugin':
+    skills: false

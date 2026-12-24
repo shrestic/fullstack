@@ -1,9 +1,76 @@
+import contextlib
+from typing import Literal
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from argon2 import Parameters, PasswordHasher, extract_parameters
+from argon2.exceptions import InvalidHashError
 
+from app.core import security
+from app.core.security import get_password_hash
+from app.models.user import User
 from app.schemas.user import UserCreate
 from app.services.user_service import UserService
+
+BCRYPT_HASH = "$2b$12$kdCNOIlvTt.FtBRMumfkHuzJ0ybyQzQ/wvK2udT.K0XspW2Um8fFC"
+
+
+class RecordingPasswordHasher(PasswordHasher):
+    """The real argon2 hasher, noting which hashes it verified"""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.verified_parameters: list[Parameters] = []
+
+    def verify(self, hash: str | bytes, password: str | bytes) -> Literal[True]:  # noqa: A002
+        with contextlib.suppress(InvalidHashError):
+            text_hash = hash if isinstance(hash, str) else hash.decode()
+            self.verified_parameters.append(extract_parameters(text_hash))
+        return super().verify(hash, password)
+
+
+@pytest.fixture
+def password_hasher(monkeypatch: pytest.MonkeyPatch) -> RecordingPasswordHasher:
+    hasher = RecordingPasswordHasher()
+    monkeypatch.setattr(security, "password_hasher", hasher)
+    return hasher
+
+
+def service_finding(user: User | None) -> UserService:
+    user_repo = AsyncMock()
+    user_repo.get_by_email.return_value = user
+    user_repo.get.return_value = user
+    return UserService(AsyncMock(), user_repo)
+
+
+def user_with_hash(hashed_password: str | None) -> User:
+    return User(id=1, email="known@example.com", hashed_password=hashed_password)
+
+
+REAL_PARAMETERS = extract_parameters(get_password_hash("RealPassword123"))
+REJECTED_LOGINS = {
+    "wrong password": lambda: user_with_hash(get_password_hash("RealPassword123")),
+    "unknown email": lambda: None,
+    "no password hash": lambda: user_with_hash(None),
+    "empty password hash": lambda: user_with_hash(""),
+    "bcrypt password hash": lambda: user_with_hash(BCRYPT_HASH),
+}
+
+
+@pytest.mark.unit
+class TestPasswordWork:
+    """rejected logins cost one real argon2 verification"""
+
+    @pytest.mark.parametrize("user_factory", REJECTED_LOGINS.values(), ids=REJECTED_LOGINS.keys())
+    async def test_rejected_login_does_the_work_of_a_wrong_password(
+        self, password_hasher: RecordingPasswordHasher, user_factory
+    ):
+        service = service_finding(user_factory())
+
+        result = await service.authenticate("known@example.com", "WrongPassword123")
+
+        assert result is None
+        assert password_hasher.verified_parameters == [REAL_PARAMETERS]
 
 
 @pytest.mark.unit

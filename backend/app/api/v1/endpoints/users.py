@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from app.dependencies.auth import authorize
 from app.dependencies.services import get_user_service
 from app.dtos.custom_response_dto import CustomResponse
-from app.models.user import UserRole
+from app.models.user import User, UserRole
 from app.schemas.user import UserResponse
 from app.services.user_service import UserService
 from app.utils.response import create_response
@@ -48,15 +48,15 @@ async def get_users(
     "/by-email",
     response_model=CustomResponse[UserResponse],
     summary="Get user by email",
-    description="Get a user by their email address",
+    description="Get a user by email: yourself, or anyone if you are an admin. Others look missing.",
 )
 async def get_user_by_email(
     email: str,
-    _: UserResponse = Depends(authorize(allowed_roles=[UserRole.USER.value])),
+    current_user: User = Depends(authorize()),
     user_service: UserService = Depends(get_user_service),
 ) -> CustomResponse[UserResponse]:
 
-    user = await user_service.get_by_email(email)
+    user = await user_service.get_visible_by_email(current_user, email)
 
     if not user:
         return create_response(data=None)
@@ -68,15 +68,15 @@ async def get_user_by_email(
     "/{id}",
     response_model=CustomResponse[UserResponse],
     summary="Get user by ID",
-    description="Get a user by their ID",
+    description="Get a user by ID: yourself, or anyone if you are an admin. Others look missing.",
 )
 async def get_user_by_id(
     id: int,
-    _: UserResponse = Depends(authorize(allowed_roles=[UserRole.USER.value, UserRole.ADMIN.value])),
+    current_user: User = Depends(authorize()),
     user_service: UserService = Depends(get_user_service),
 ) -> CustomResponse[UserResponse]:
 
-    user = await user_service.get(id)
+    user = await user_service.get_visible(current_user, id)
 
     if not user:
         return create_response(data=None)

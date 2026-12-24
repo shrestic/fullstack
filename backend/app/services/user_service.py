@@ -2,7 +2,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import get_password_hash
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.repositories.user import UserRepository
 from app.schemas.user import UserCreate, UserUpdate
 
@@ -22,6 +22,19 @@ class UserService:
         """Get a user by email"""
         result = await self.user_repo.get_by_email(email)
         return result
+
+    async def get_visible(self, viewer: User, user_id: int) -> User | None:
+        """Get a user the viewer may see: themselves, or anyone for an admin"""
+        if viewer.role != UserRole.ADMIN.value and viewer.id != user_id:
+            return None
+        return await self.user_repo.get(user_id)
+
+    async def get_visible_by_email(self, viewer: User, email: str) -> User | None:
+        """Get a user by email if the viewer may see them"""
+        user = await self.user_repo.get_by_email(email)
+        if user is None or (viewer.role != UserRole.ADMIN.value and viewer.id != user.id):
+            return None
+        return user
 
     async def get_all_users(self) -> list[User]:
         """Get all users"""

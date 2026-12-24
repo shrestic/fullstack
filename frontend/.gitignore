@@ -30,3 +30,7 @@ storybook-static
 
 # tests
 /coverage/
+
+# Playwright
+/playwright-report/
+/blob-report/

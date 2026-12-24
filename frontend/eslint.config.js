@@ -8,6 +8,7 @@ import jsxA11yPlugin from "eslint-plugin-jsx-a11y";
 import eslintPluginReact from "eslint-plugin-react";
 import eslintPluginReactHooks from "eslint-plugin-react-hooks";
 import eslintPluginReactRefresh from "eslint-plugin-react-refresh";
+import eslintPluginPlaywright from "eslint-plugin-playwright";
 import eslintPluginUnicorn from "eslint-plugin-unicorn";
 import globals from "globals";
 import typescriptEslint from "typescript-eslint";
@@ -198,4 +199,21 @@ eslintConfig.map((config) => {
 	config.files = ["src/**/*.ts", "src/**/*.tsx"];
 });
 
-export default eslintConfig;
+const playwrightConfig = {
+	name: "playwright",
+	files: ["e2e/**/*.ts"],
+	extends: [typescriptEslint.configs.recommended],
+	...eslintPluginPlaywright.configs["flat/recommended"],
+	rules: {
+		...eslintPluginPlaywright.configs["flat/recommended"].rules,
+		"playwright/no-wait-for-timeout": "error",
+		"playwright/no-force-option": "error",
+		"playwright/no-skipped-test": "error",
+	},
+};
+
+export default [
+	{ ignores: ["dist/", "playwright-report/", "test-results/", "coverage/"] },
+	...eslintConfig,
+	...typescriptEslint.config(playwrightConfig),
+];

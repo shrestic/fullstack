@@ -82,17 +82,17 @@ format: ## Format and autofix backend and frontend code
 	$(FRONTEND) format
 
 test-unit: ## Layer 2: unit and property tests, no database
-	$(BACKEND) pytest tests/unit -q
+	$(BACKEND) pytest tests/unit
 	$(FRONTEND) test -- --coverage
 
 test-integration: ## Layer 3: API and migrations on a real Postgres (Docker), with coverage floor
-	$(BACKEND) pytest tests/unit tests/integration tests/functional -q --cov
+	$(BACKEND) pytest tests/unit tests/integration tests/functional --cov
 
 test-e2e: ## Layer 4: Playwright through the real backend and a throwaway Postgres (Docker)
 	$(FRONTEND) e2e
 
 test-stateful: ## Layer 5: Hypothesis stateful and concurrency tests of the login limiter
-	$(BACKEND) pytest tests/stateful -q
+	$(BACKEND) pytest tests/stateful
 
 test: lint test-unit test-integration test-e2e test-stateful ## All five layers
 

@@ -35,9 +35,9 @@ class TestRequestLogging:
         await client.get("/api/v1/users/123")
 
         lines = [r for r in caplog.records if r.name == "app.request"]
-        assert [(r.method, r.route, r.status) for r in lines] == [
-            ("GET", "/api/v1/users/{id}", 401)
-        ]
+        assert [
+            (r.__dict__["method"], r.__dict__["route"], r.__dict__["status"]) for r in lines
+        ] == [("GET", "/api/v1/users/{id}", 401)]
 
     async def test_validation_failure_logs_fields_not_values(
         self, client: AsyncClient, caplog: pytest.LogCaptureFixture

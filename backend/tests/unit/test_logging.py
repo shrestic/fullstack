@@ -18,7 +18,7 @@ def test_filter_attaches_current_request_id():
     finally:
         request_id_var.reset(token)
 
-    assert record.request_id == "abc123"
+    assert record.__dict__["request_id"] == "abc123"
 
 
 def test_json_formatter_emits_message_request_id_and_event_fields():

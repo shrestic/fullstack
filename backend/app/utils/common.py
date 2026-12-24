@@ -1,3 +1,4 @@
+import re
 from typing import Any
 
 
@@ -40,8 +41,6 @@ def camel_to_snake(camel_str: str) -> str:
     Returns:
         String in snake_case format
     """
-    import re
-
     s1 = re.sub("(.)([A-Z][a-z]+)", r"\1_\2", camel_str)
     return re.sub("([a-z0-9])([A-Z])", r"\1_\2", s1).lower()
 

@@ -1,8 +1,8 @@
 import pytest
-from alembic import command
 from alembic.config import Config
 from testcontainers.community.postgres import PostgresContainer
 
+from alembic import command
 from tests.conftest import POSTGRES_IMAGE
 
 

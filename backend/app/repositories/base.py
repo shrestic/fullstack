@@ -39,7 +39,7 @@ class BaseRepository[ModelType: Any]:
         return result.scalars().first()
 
     async def get_multi(
-        self, *, skip: int = 0, limit: int = 100, filters: dict[str, Any] = None
+        self, *, skip: int = 0, limit: int = 100, filters: dict[str, Any] | None = None
     ) -> tuple[list[ModelType], int]:
         """
         Get multiple records with pagination and filtering.
@@ -116,7 +116,7 @@ class BaseRepository[ModelType: Any]:
         db_obj = self.model(**processed_data)
         self.db.add(db_obj)
 
-        if commit_txn and commit_txn == True:
+        if commit_txn and commit_txn:
             await self.db.commit()
             await self.db.refresh(db_obj)
 
@@ -147,7 +147,7 @@ class BaseRepository[ModelType: Any]:
                 processed_value = value.value if hasattr(value, "value") else value
                 setattr(db_obj, field, processed_value)
 
-        if commit_txn and commit_txn == True:
+        if commit_txn and commit_txn:
             await self.db.commit()
             await self.db.refresh(db_obj)
 
@@ -170,7 +170,7 @@ class BaseRepository[ModelType: Any]:
 
         await self.db.delete(db_obj)
 
-        if commit_txn and commit_txn == True:
+        if commit_txn and commit_txn:
             await self.db.commit()
 
         return db_obj

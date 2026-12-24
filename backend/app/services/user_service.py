@@ -18,13 +18,11 @@ class UserService:
 
     async def get(self, user_id: int) -> User | None:
         """Get a user by ID"""
-        result = await self.user_repo.get(user_id)
-        return result
+        return await self.user_repo.get(user_id)
 
     async def get_by_email(self, email: str) -> User | None:
         """Get a user by email"""
-        result = await self.user_repo.get_by_email(email)
-        return result
+        return await self.user_repo.get_by_email(email)
 
     async def authenticate(self, email: str, password: str) -> User | None:
         """The user these credentials belong to, or None"""

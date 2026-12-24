@@ -18,7 +18,7 @@ class TestResponseUtils:
         assert response.status_code == 200
 
         # check response content structure
-        content = response.body.decode()
+        content = bytes(response.body).decode()
         assert '"success":true' in content
         assert '"data":{"user_id":1,"name":"test"}' in content
         assert '"message":null' in content
@@ -32,7 +32,7 @@ class TestResponseUtils:
         response = create_response(data=data, message=message)
 
         assert response.status_code == 200
-        content = response.body.decode()
+        content = bytes(response.body).decode()
         assert '"success":true' in content
         assert '"message":"operation completed successfully"' in content
 
@@ -49,7 +49,7 @@ class TestResponseUtils:
         )
 
         assert response.status_code == 400
-        content = response.body.decode()
+        content = bytes(response.body).decode()
         assert '"success":false' in content
         assert '"data":null' in content
         assert '"errors":["validation failed","invalid email"]' in content
@@ -60,7 +60,7 @@ class TestResponseUtils:
         response = create_response(data=None, message="no data found")
 
         assert response.status_code == 200
-        content = response.body.decode()
+        content = bytes(response.body).decode()
         assert '"success":true' in content
         assert '"data":null' in content
         assert '"message":"no data found"' in content
@@ -71,7 +71,7 @@ class TestResponseUtils:
         response = create_response(data=data)
 
         assert response.status_code == 200
-        content = response.body.decode()
+        content = bytes(response.body).decode()
         assert '"success":true' in content
         assert '"data":[{"id":1},{"id":2}]' in content
 
@@ -81,7 +81,7 @@ class TestResponseUtils:
         response = create_response(data=data, status_code=201)
 
         assert response.status_code == 201
-        content = response.body.decode()
+        content = bytes(response.body).decode()
         assert '"success":true' in content
         assert '"data":{"created":true}' in content
 
@@ -97,7 +97,7 @@ class TestResponseUtils:
         response = create_response(data=data)
 
         assert response.status_code == 200
-        content = response.body.decode()
+        content = bytes(response.body).decode()
         assert '"success":true' in content
         assert '"user"' in content
         assert '"profile"' in content
@@ -108,7 +108,7 @@ class TestResponseUtils:
         response = create_response(data=None, success=False, errors=[], status_code=400)
 
         assert response.status_code == 400
-        content = response.body.decode()
+        content = bytes(response.body).decode()
         assert '"success":false' in content
         assert '"errors":[]' in content
 
@@ -123,7 +123,7 @@ class TestResponseUtils:
         )
 
         assert response.status_code == 500
-        content = response.body.decode()
+        content = bytes(response.body).decode()
         assert '"success":false' in content
         assert '"errors":["single error"]' in content
         assert '"error_code":"ERROR"' in content

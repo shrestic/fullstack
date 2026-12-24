@@ -11,8 +11,9 @@ import subprocess
 import sys
 import time
 
-from alembic import command
 from alembic.config import Config
+
+from alembic import command
 
 APP_IMPORT = "app.main:app"
 IMAGE = "postgres:19-alpine"  # the version compose.yaml runs
@@ -48,9 +49,9 @@ def main() -> int:
         POSTGRES_SERVER="127.0.0.1",
         POSTGRES_PORT=DB_PORT,
         POSTGRES_USER="e2e",
-        POSTGRES_PASSWORD="e2e",  # noqa: S105 - throwaway test database
+        POSTGRES_PASSWORD="e2e",  # noqa: S106 - throwaway test database
         POSTGRES_DB="e2e",
-        SECRET_KEY="e2e-only-secret",  # noqa: S105 - throwaway test backend
+        SECRET_KEY="e2e-only-secret",  # noqa: S106 - throwaway test backend
         # Every test logs in from 127.0.0.1; the limiter itself is covered by backend tests.
         LOGIN_RATE_LIMIT_ATTEMPTS="10000",
     )

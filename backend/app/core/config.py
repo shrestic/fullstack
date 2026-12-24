@@ -17,7 +17,7 @@ class Settings:
     API_V1_STR: str = os.getenv("API_V1_STR", "/api/v1")
     SECRET_KEY: str = os.getenv("SECRET_KEY") or secrets.token_urlsafe(32)
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(
-        os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 60 * 24 * 8)
+        os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", str(60 * 24 * 8))
     )  # 8 days
     ALGORITHM: str = os.getenv("ALGORITHM", "HS256")
     JWT_AUDIENCE: str = os.getenv("JWT_AUDIENCE", "*")
@@ -31,11 +31,12 @@ class Settings:
     LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = int(os.getenv("LOGIN_RATE_LIMIT_WINDOW_SECONDS", "300"))
 
     # CORS settings: empty by default, the frontend reaches the API on the same origin
-    BACKEND_CORS_ORIGINS: list[str] = []
+    BACKEND_CORS_ORIGINS: list[str]
 
     def __init__(self):
         if self.is_production and not os.getenv("SECRET_KEY"):
             raise RuntimeError("SECRET_KEY must be set in production: tokens must survive restarts")
+        self.BACKEND_CORS_ORIGINS = []
         cors_origins = os.getenv("BACKEND_CORS_ORIGINS", "")
         if cors_origins.startswith("[") and cors_origins.endswith("]"):
             # Parse JSON-formatted list
@@ -56,7 +57,7 @@ class Settings:
     POSTGRES_DB: str = os.getenv("POSTGRES_DB", "app")
 
     @property
-    def SQLALCHEMY_DATABASE_URI(self) -> str:
+    def SQLALCHEMY_DATABASE_URI(self) -> str:  # noqa: N802 - settings keep upper-case names
         return f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
 
     def summary(self) -> dict[str, object]:

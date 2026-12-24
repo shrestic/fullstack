@@ -50,13 +50,7 @@ class TestPasswordSecurity:
 
     def test_verify_password_empty_strings(self):
         """test password verification handles empty strings"""
-        # empty hash should raise exception or return false
-        try:
-            result = verify_password("password", "")
-            assert result is False
-        except Exception:
-            # passlib raises exception for empty hash, which is acceptable
-            pass
+        assert verify_password("password", "") is False
 
         # empty password with valid hash should return false
         valid_hash = get_password_hash("test")

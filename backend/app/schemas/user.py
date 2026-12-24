@@ -43,8 +43,8 @@ class UserUpdate(BaseModel):
     """Schema for updating user information"""
 
     email: EmailStr | None = None
-    first_name: str | None = Field(None, min_length=2, max_length=50)
-    last_name: str | None = Field(None, min_length=2, max_length=50)
+    first_name: str | None = Field(default=None, min_length=2, max_length=50)
+    last_name: str | None = Field(default=None, min_length=2, max_length=50)
     is_active: bool | None = None
 
 

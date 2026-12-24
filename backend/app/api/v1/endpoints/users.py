@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse
 
 from app.dependencies.auth import authorize
 from app.dependencies.services import get_user_service
@@ -19,7 +20,7 @@ router = APIRouter()
 )
 async def get_current_user(
     current_user: UserResponse = Depends(authorize()),
-) -> CustomResponse[UserResponse]:
+) -> JSONResponse:
 
     return create_response(data=UserResponse.model_validate(current_user))
 
@@ -33,7 +34,7 @@ async def get_current_user(
 async def get_users(
     _: UserResponse = Depends(authorize(allowed_roles=[UserRole.ADMIN.value])),
     user_service: UserService = Depends(get_user_service),
-) -> CustomResponse[list[UserResponse]]:
+) -> JSONResponse:
 
     users = await user_service.get_all_users()
 
@@ -53,7 +54,7 @@ async def get_user_by_email(
     email: str,
     current_user: User = Depends(authorize()),
     user_service: UserService = Depends(get_user_service),
-) -> CustomResponse[UserResponse]:
+) -> JSONResponse:
 
     user = await user_service.get_visible_by_email(current_user, email)
 
@@ -73,7 +74,7 @@ async def get_user_by_id(
     id: int,
     current_user: User = Depends(authorize()),
     user_service: UserService = Depends(get_user_service),
-) -> CustomResponse[UserResponse]:
+) -> JSONResponse:
 
     user = await user_service.get_visible(current_user, id)
 

@@ -76,11 +76,9 @@ class TestBaseRepository:
         assert total == 5
         assert all(user.email.startswith("user") for user in users)
 
-    async def test_contains_filter(
-        self, populated_repository: tuple[UserRepository, list[Any]], db_session
-    ):
+    async def test_contains_filter(self, populated_repository: tuple[UserRepository, list[Any]]):
         """test contains filter works case insensitively"""
-        user_repository, created_users = populated_repository
+        user_repository, _ = populated_repository
 
         # search for "TECHCORP" (uppercase) should match "techcorp.com" emails
         users, total = await user_repository.get_multi(filters={"email_contains": "TECHCORP"})
@@ -92,11 +90,9 @@ class TestBaseRepository:
         for user in users:
             assert "techcorp" in user.email.lower()
 
-    async def test_combined_filters(
-        self, populated_repository: tuple[UserRepository, list[Any]], db_session
-    ):
+    async def test_combined_filters(self, populated_repository: tuple[UserRepository, list[Any]]):
         """test multiple filters applied together"""
-        user_repository, created_users = populated_repository
+        user_repository, _ = populated_repository
 
         # get active admin users
         users, total = await user_repository.get_multi(
@@ -111,10 +107,10 @@ class TestBaseRepository:
             assert user.role == UserRole.ADMIN.value
 
     async def test_pagination_with_filters(
-        self, populated_repository: tuple[UserRepository, list[Any]], db_session
+        self, populated_repository: tuple[UserRepository, list[Any]]
     ):
         """test pagination works correctly with filters"""
-        user_repository, created_users = populated_repository
+        user_repository, _ = populated_repository
 
         # get first 1 active user
         page1_users, total = await user_repository.get_multi(

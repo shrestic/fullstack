@@ -9,7 +9,7 @@ from app.core.config import settings
 # so truncate consistently for both hashing and verification.
 BCRYPT_MAX_BYTES = 72
 BCRYPT_ROUNDS = 12
-ACCESS_TOKEN_COOKIE = "access_token"
+ACCESS_TOKEN_COOKIE = "access_token"  # noqa: S105 - a cookie name, not a secret
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
@@ -31,14 +31,13 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None) -> s
 
 def verify_token(token: str):
     try:
-        payload = jwt.decode(
+        return jwt.decode(
             token=token,
             key=settings.SECRET_KEY,
             algorithms=[settings.ALGORITHM],
             audience=settings.JWT_AUDIENCE,
             issuer=settings.JWT_ISSUER,
         )
-        return payload
     except JWTError:
         return None
 

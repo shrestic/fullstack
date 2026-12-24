@@ -18,7 +18,7 @@ class TestUserCreateSchema:
             "last_name": "User",
             "role": UserRole.USER.value,
         }
-        user = UserCreate(**data)
+        user = UserCreate.model_validate(data)
 
         assert user.email == "test@example.com"
         assert user.password == "ValidPassword123"
@@ -36,7 +36,7 @@ class TestUserCreateSchema:
         }
 
         with pytest.raises(ValidationError) as exc_info:
-            UserCreate(**data)
+            UserCreate.model_validate(data)
 
         assert "Password must contain at least one digit" in str(exc_info.value)
 
@@ -50,7 +50,7 @@ class TestUserCreateSchema:
         }
 
         with pytest.raises(ValidationError) as exc_info:
-            UserCreate(**data)
+            UserCreate.model_validate(data)
 
         assert "Password must contain at least one uppercase letter" in str(exc_info.value)
 
@@ -64,7 +64,7 @@ class TestUserCreateSchema:
         }
 
         with pytest.raises(ValidationError) as exc_info:
-            UserCreate(**data)
+            UserCreate.model_validate(data)
 
         assert "Password must contain at least one lowercase letter" in str(exc_info.value)
 
@@ -78,7 +78,7 @@ class TestUserCreateSchema:
         }
 
         with pytest.raises(ValidationError) as exc_info:
-            UserCreate(**data)
+            UserCreate.model_validate(data)
 
         assert "at least 8 characters" in str(exc_info.value)
 
@@ -92,7 +92,7 @@ class TestUserCreateSchema:
         }
 
         with pytest.raises(ValidationError) as exc_info:
-            UserCreate(**data)
+            UserCreate.model_validate(data)
 
         assert "value is not a valid email address" in str(exc_info.value)
 
@@ -107,7 +107,7 @@ class TestUserCreateSchema:
         }
 
         with pytest.raises(ValidationError) as exc_info:
-            UserCreate(**data)
+            UserCreate.model_validate(data)
 
         assert "at most 50 characters" in str(exc_info.value)
 
@@ -119,7 +119,7 @@ class TestUserLoginSchema:
     def test_valid_login(self):
         """test valid login data"""
         data = {"email": "test@example.com", "password": "password123"}
-        login = UserLogin(**data)
+        login = UserLogin.model_validate(data)
 
         assert login.email == "test@example.com"
         assert login.password == "password123"
@@ -129,7 +129,7 @@ class TestUserLoginSchema:
         data = {"email": "", "password": "password123"}
 
         with pytest.raises(ValidationError) as exc_info:
-            UserLogin(**data)
+            UserLogin.model_validate(data)
 
         assert "Email is required" in str(exc_info.value)
 
@@ -138,7 +138,7 @@ class TestUserLoginSchema:
         data = {"email": "test@example.com", "password": ""}
 
         with pytest.raises(ValidationError) as exc_info:
-            UserLogin(**data)
+            UserLogin.model_validate(data)
 
         assert "Password is required" in str(exc_info.value)
 
@@ -147,7 +147,7 @@ class TestUserLoginSchema:
         data = {"password": "password123"}
 
         with pytest.raises(ValidationError) as exc_info:
-            UserLogin(**data)
+            UserLogin.model_validate(data)
 
         assert "Field required" in str(exc_info.value)
 
@@ -156,7 +156,7 @@ class TestUserLoginSchema:
         data = {"email": "test@example.com"}
 
         with pytest.raises(ValidationError) as exc_info:
-            UserLogin(**data)
+            UserLogin.model_validate(data)
 
         assert "Field required" in str(exc_info.value)
 
@@ -173,7 +173,7 @@ class TestUserUpdateSchema:
             "last_name": "NewLast",
             "is_active": False,
         }
-        update = UserUpdate(**data)
+        update = UserUpdate.model_validate(data)
 
         assert update.email == "newemail@example.com"
         assert update.first_name == "NewName"
@@ -183,7 +183,7 @@ class TestUserUpdateSchema:
     def test_partial_update(self):
         """test partial update with only some fields"""
         data = {"first_name": "OnlyFirst"}
-        update = UserUpdate(**data)
+        update = UserUpdate.model_validate(data)
 
         assert update.first_name == "OnlyFirst"
         assert update.email is None
@@ -204,7 +204,7 @@ class TestUserUpdateSchema:
         data = {"email": "invalid-email"}
 
         with pytest.raises(ValidationError) as exc_info:
-            UserUpdate(**data)
+            UserUpdate.model_validate(data)
 
         assert "value is not a valid email address" in str(exc_info.value)
 
@@ -213,9 +213,9 @@ class TestUserUpdateSchema:
         # too short
         data = {"first_name": "A"}
         with pytest.raises(ValidationError):
-            UserUpdate(**data)
+            UserUpdate.model_validate(data)
 
         # too long
         data = {"last_name": "A" * 51}
         with pytest.raises(ValidationError):
-            UserUpdate(**data)
+            UserUpdate.model_validate(data)

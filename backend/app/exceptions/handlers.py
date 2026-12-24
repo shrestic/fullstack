@@ -30,7 +30,7 @@ def add_exception_handlers(app: FastAPI) -> None:
 
     # Add handler for Starlette's HTTPException (handles non-existent routes)
     @app.exception_handler(StarletteHTTPException)
-    async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    async def http_exception_handler(_request: Request, exc: StarletteHTTPException):
         """Handle HTTP exceptions including 404 Not Found for routes"""
         return create_response(
             success=False,
@@ -43,7 +43,7 @@ def add_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(ValidationError)
-    async def validation_exception_handler(request: Request, exc: ValidationError):
+    async def validation_exception_handler(_request: Request, exc: ValidationError):
         """Handle Pydantic validation errors"""
         log_validation_failure(exc.errors())
         errors = [
@@ -58,7 +58,7 @@ def add_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(RequestValidationError)
-    async def request_validation_exception_handler(request: Request, exc: RequestValidationError):
+    async def request_validation_exception_handler(_request: Request, exc: RequestValidationError):
         """Handle FastAPI request validation errors"""
         log_validation_failure(list(exc.errors()))
         errors = [
@@ -73,7 +73,7 @@ def add_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(BaseCustomError)  # Handle all custom errors with one handler
-    async def custom_exception_handler(request: Request, exc: BaseCustomError):
+    async def custom_exception_handler(_request: Request, exc: BaseCustomError):
         """Handle all custom exceptions"""
         response = create_response(
             success=False,
@@ -84,8 +84,9 @@ def add_exception_handlers(app: FastAPI) -> None:
         )
 
         # Add headers if they exist (for UnauthorizedError)
-        if hasattr(exc, "headers") and exc.headers:
-            for key, value in exc.headers.items():
+        headers = getattr(exc, "headers", None)
+        if headers:
+            for key, value in headers.items():
                 response.headers[key] = value
 
         return response

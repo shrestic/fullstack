@@ -29,12 +29,14 @@ class LoggingMiddleware:
         route = scope.get("route")
         if route is None:
             return "unmatched"
-        if self.template_by_route_id is None:
-            self.template_by_route_id = {
-                id(context.original_route): context.path_format
+        templates = self.template_by_route_id
+        if templates is None:
+            templates = self.template_by_route_id = {
+                id(context.original_route): template
                 for context in iter_route_contexts(scope["app"].routes)
+                if (template := context.path_format)
             }
-        return self.template_by_route_id.get(id(route), route.path)
+        return templates.get(id(route)) or route.path
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":

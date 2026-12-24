@@ -23,7 +23,7 @@ API_ROUTES = sorted(
     (method, context.path_format)
     for context in iter_route_contexts(app.routes)
     if isinstance(context.original_route, APIRoute)
-    for method in context.original_route.methods
+    for method in context.original_route.methods or ()
 )
 
 

@@ -4,7 +4,7 @@ from fastapi import status
 class BaseCustomError(Exception):
     """Base class for all custom exceptions"""
 
-    def __init__(self, detail: str, status_code: int, error_code: str = None):
+    def __init__(self, detail: str, status_code: int, error_code: str | None = None):
         self.detail = detail
         self.status_code = status_code
         self.error_code = error_code
@@ -31,7 +31,10 @@ class UnauthorizedError(BaseCustomError):
     """Exception raised for authentication failures"""
 
     def __init__(
-        self, detail: str = "Unauthorized", headers: dict = None, error_code: str = "UNAUTHORIZED"
+        self,
+        detail: str = "Unauthorized",
+        headers: dict | None = None,
+        error_code: str = "UNAUTHORIZED",
     ):
         self.headers = headers or {}
         super().__init__(

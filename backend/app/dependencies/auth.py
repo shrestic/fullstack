@@ -46,7 +46,13 @@ async def get_current_user(
             error_code="INVALID_CREDENTIALS", detail="Could not validate credentials"
         )
 
-    user = await user_service.get_by_email(payload.get("email"))
+    email = payload.get("email")
+    if not isinstance(email, str):
+        logger.info("auth rejected: token without email", extra={"event": "auth_rejected"})
+        raise UnauthorizedError(
+            error_code="INVALID_CREDENTIALS", detail="Could not validate credentials"
+        )
+    user = await user_service.get_by_email(email)
     if user is None:
         logger.info("auth rejected: token for unknown user", extra={"event": "auth_rejected"})
         raise UnauthorizedError(
@@ -76,33 +82,12 @@ async def get_current_active_user(current_user: UserResponse = Depends(get_curre
     return current_user
 
 
-# Usage example:
-
-# @router.get("/admin")
-# async def read_admin_data(current_user: UserResponse = Depends(authorize(allowed_roles=["admin"]))):
-#     return {"message": "Welcome, admin!"}
-#
-
-# @router.get("/user")
-# async def read_user_data(current_user: UserResponse = Depends(authorize(allowed_roles=["user"]))):
-#     return {"message": "Welcome, user!"}
-
-# multiple roles
-# @router.get("/admin_or_user")
-# async def read_admin_or_user_data(current_user: UserResponse = Depends(authorize(allowed_roles=["admin", "user"]))):
-#     return {"message": "Welcome, admin or user!"}
-
-# @router.get("/any")
-# async def read_any_data(current_user: UserResponse = Depends(authorize())):
-#     return {"message": "Welcome, any authenticated user!"}
-
-
-# This allows you to specify which roles are allowed to access certain endpoints.
-# You can also create a route that is accessible to any authenticated user by not passing any roles to the authorize function.
 def authorize(allowed_roles: list[str] | None = None):
     """
     Dependency for role-based access control.
     If no roles are provided, any authenticated active user is allowed.
+
+    Example: ``current_user: UserResponse = Depends(authorize(allowed_roles=["admin"]))``
     """
 
     async def role_checker(current_user: UserResponse = Depends(get_current_active_user)):

@@ -15,7 +15,7 @@ class TestUserService:
         test_user_data: dict[str, str],
         db_session: AsyncSession,
     ) -> None:
-        user_create = UserCreate(**test_user_data)
+        user_create = UserCreate.model_validate(test_user_data)
         user = await user_service.create(user_create)
         await db_session.commit()
 
@@ -41,7 +41,7 @@ class TestUserService:
         ]
 
         for user_data in users_data:
-            user_create = UserCreate(**user_data)
+            user_create = UserCreate.model_validate(user_data)
             await user_service.create(user_create)
         await db_session.commit()
 

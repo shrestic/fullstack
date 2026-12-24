@@ -45,11 +45,20 @@ select = [
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106", "PLR2004"]
+"tests/**" = ["S101", "S105", "S106", "S603", "PLR2004", "FBT001"]
 "scripts/**" = ["S603", "S607"]
 
 [tool.ruff.lint.flake8-bugbear]
-extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.params.Depends"]
+extend-immutable-calls = [
+    "fastapi.Depends", "fastapi.Query", "fastapi.params.Depends", "app.dependencies.auth.authorize",
+]
+
+[tool.ruff.lint.flake8-builtins]
+# `id` is the path and column name used across the API
+ignorelist = ["id"]
+
+[tool.ruff.lint.pep8-naming]
+classmethod-decorators = ["sqlalchemy.orm.declared_attr.directive"]
 
 [tool.ruff.lint.pylint]
 max-args = 6

@@ -34,7 +34,7 @@ cd app
 if ! docker compose up -d --wait --wait-timeout 180 --remove-orphans; then
 	docker compose ps
 	docker compose logs --tail 40 backend frontend
-	echo "error: services did not become healthy within 180 seconds" >&2
+	echo "error: services are not healthy (status and logs above)" >&2
 	exit 1
 fi
 docker compose ps

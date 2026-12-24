@@ -19,7 +19,7 @@ file="backups/$(date -u +%Y%m%dT%H%M%SZ).dump"
 # shellcheck disable=SC2016 # expanded inside the db container
 if ! docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom' >"$file.partial"; then
 	rm -f "$file.partial"
-	echo "error: backup failed, nothing written (is the db service running?)" >&2
+	echo "error: backup failed, nothing written" >&2
 	exit 1
 fi
 mv "$file.partial" "$file"

@@ -27,11 +27,8 @@ class UserService:
     async def authenticate(self, email: str, password: str) -> User | None:
         """The user these credentials belong to, or None"""
         user = await self.user_repo.get_by_email(email)
-        if (
-            user is None
-            or not user.hashed_password
-            or not verify_password(password, user.hashed_password)
-        ):
+        is_password_correct = verify_password(password, user.hashed_password if user else None)
+        if user is None or not is_password_correct:
             reason = "unknown email" if user is None else "wrong password"
             logger.info(
                 "login failed: %s",

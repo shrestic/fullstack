@@ -1,3 +1,4 @@
+import secrets
 from datetime import UTC, datetime, timedelta
 
 from argon2 import PasswordHasher
@@ -7,6 +8,8 @@ from jose import JWTError, jwt
 from app.core.config import settings
 
 password_hasher = PasswordHasher()
+# Verified in place of a missing or unreadable hash, so rejecting it costs as much as a wrong password.
+_UNMATCHABLE_PASSWORD_HASH = password_hasher.hash(secrets.token_urlsafe(32))
 ACCESS_TOKEN_COOKIE = "access_token"  # noqa: S105 - a cookie name, not a secret
 
 
@@ -40,16 +43,16 @@ def verify_token(token: str):
         return None
 
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
+def verify_password(plain_password: str, hashed_password: str | None) -> bool:
     """
-    Verify a password against its hash.
+    Verify a password against its hash, with the same argon2 work whether or not the hash exists.
     """
-    if not hashed_password:
-        return False
     try:
-        return password_hasher.verify(hashed_password, plain_password)
-    except VerificationError, InvalidHashError:
+        return password_hasher.verify(hashed_password or _UNMATCHABLE_PASSWORD_HASH, plain_password)
+    except VerificationError:
         return False
+    except InvalidHashError:
+        return verify_password(plain_password, None)
 
 
 def get_password_hash(password: str) -> str:

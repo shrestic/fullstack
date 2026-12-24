@@ -1,0 +1,22 @@
+{
+	admin off
+}
+
+# ":80" serves plain HTTP on any address (bare IP); a domain name turns on automatic HTTPS.
+{$SITE_ADDRESS::80} {
+	encode
+	handle /api/* {
+		# Caddy replaces any client-sent X-Forwarded-For with the real peer address
+		reverse_proxy backend:8000
+	}
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# Health check for the container itself, independent of the site address. Not published.
+:8081 {
+	reverse_proxy /api/v1/health/ backend:8000
+}

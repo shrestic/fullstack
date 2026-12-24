@@ -1,11 +1,9 @@
 .git
-.vscode
-.dockerignore
-.gitignore
 .env
-config
-build
+.env.*
 node_modules
-docker-compose.yaml
-Dockerfile
-README.md
+dist
+coverage
+test-results
+playwright-report
+blob-report

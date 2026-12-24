@@ -1,0 +1,47 @@
+# Read by the global quality gate hook. Layer commands are the make targets CI runs.
+# Layer 1 (ruff, basedpyright, import-linter, tsc, eslint) runs from the hook itself; `make lint`
+# also covers prettier, shellcheck and actionlint.
+
+[gate]
+mode = "light"
+
+[review]
+blocking = ["SEC", "DB", "T"]
+
+[sizing]
+sensitive = []
+not_sensitive = []
+exclude = ["frontend/src/routeTree.gen.ts"]
+
+# Coverage floors start at today's numbers: backend 91% (fail_under in backend/pyproject.toml),
+# frontend lines 10 / functions 2 / branches 20 / statements 10 (vite.config.ts; the UI is covered
+# by E2E). Raise them as tests land.
+
+[layers.l2-unit]
+command = "make test-unit"
+when = ["backend/**", "frontend/src/**"]
+expect = '\d+ passed'
+timeout = 180
+
+[layers.l3-integration]
+command = "make test-integration"
+when = ["backend/**"]
+sizes = ["M", "L"]
+requires = ["docker"]
+expect = '\d+ passed'
+timeout = 360
+
+[layers.l4-e2e]
+command = "make test-e2e"
+when = ["frontend/src/**", "frontend/e2e/**", "frontend/playwright.config.ts", "backend/app/**"]
+sizes = ["M", "L"]
+requires = ["docker"]
+expect = '\d+ passed'
+timeout = 420
+
+# Concurrent writers: the login limiter's per-IP counter (atomic upsert, Hypothesis state machine)
+[layers.l5-stateful]
+command = "make test-stateful"
+when = ["backend/app/**/login_attempt*", "backend/app/dependencies/rate_limit.py", "backend/tests/stateful/**"]
+expect = '\d+ passed'
+timeout = 180

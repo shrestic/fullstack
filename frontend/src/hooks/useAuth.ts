@@ -1,36 +1,67 @@
-import { useMutation, type UseMutationResult } from "@tanstack/react-query";
-import api from "../utils/api";
+import {
+	queryOptions,
+	useMutation,
+	useQuery,
+	useQueryClient,
+	type UseMutationResult,
+	type UseQueryResult,
+} from "@tanstack/react-query";
+import api, { type ApiResponse } from "../utils/api";
 
 export interface LoginBody {
-	username: string;
+	email: string;
 	password: string;
 }
-export interface LoginResponse {
+
+// Mirrors the backend's UserResponse schema.
+export interface CurrentUser {
 	id: number;
-	username: string;
 	email: string;
-	accessToken: string;
-	refreshToken: string;
+	first_name: string | null;
+	last_name: string | null;
+	role: string | null;
+	is_active: boolean | null;
 }
 
-export function useLogin(): UseMutationResult<LoginResponse, Error, LoginBody> {
-	return useMutation<LoginResponse, Error, LoginBody>({
-		mutationFn: async (body: LoginBody): Promise<LoginResponse> => {
-			const response = await api.post("/user/login", body);
-			return response.data as LoginResponse;
+// The access token is an httpOnly cookie the browser sends itself; nothing is stored here.
+export const currentUserQuery = queryOptions({
+	queryKey: ["currentUser"],
+	queryFn: async (): Promise<CurrentUser> => {
+		const response = await api.get<ApiResponse<CurrentUser>>("/users/me");
+		return response.data.data;
+	},
+	retry: false,
+	staleTime: 60_000,
+});
+
+export function useCurrentUser(): UseQueryResult<CurrentUser> {
+	return useQuery(currentUserQuery);
+}
+
+export function useLogin(): UseMutationResult<CurrentUser, Error, LoginBody> {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: async (body: LoginBody): Promise<CurrentUser> => {
+			const response = await api.post<ApiResponse<CurrentUser>>(
+				"/auth/login",
+				body
+			);
+			return response.data.data;
 		},
-		onSuccess: (user: LoginResponse): void => {
-			localStorage.setItem("accessToken", user.accessToken);
-			localStorage.setItem("refreshToken", user.refreshToken);
-			localStorage.setItem("currentUser", JSON.stringify(user));
+		onSuccess: (user: CurrentUser): void => {
+			queryClient.setQueryData(currentUserQuery.queryKey, user);
 		},
 	});
 }
 
-export function useLogout(): () => void {
-	return (): void => {
-		localStorage.removeItem("accessToken");
-		localStorage.removeItem("refreshToken");
-		localStorage.removeItem("currentUser");
-	};
+export function useLogout(): UseMutationResult<void, Error, void> {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: async (): Promise<void> => {
+			await api.post("/auth/logout");
+		},
+		onSuccess: (): void => {
+			queryClient.clear();
+		},
+	});
 }

@@ -1,51 +1,72 @@
 import type React from "react";
 import {
+	Alert,
+	AlertDescription,
+	AlertIcon,
 	Box,
+	Button,
 	Container,
+	Flex,
 	Grid,
 	GridItem,
 	Text,
 	HStack,
 	Icon,
 	useColorModeValue,
+	useToast,
 } from "@chakra-ui/react";
-import { FiCheck, FiClock, FiList } from "react-icons/fi";
+import { useNavigate } from "@tanstack/react-router";
+import { FiCheck, FiClock, FiList, FiLogOut } from "react-icons/fi";
 import { TodoList, AddTodoForm } from "../features/todo/components";
 import {
 	useTodos,
 	useAddTodo,
-	useUpdateTodo,
+	useToggleTodo,
 	useDeleteTodo,
 } from "../features/todo/hooks";
+import { useCurrentUser, useLogout } from "../hooks/useAuth";
+import { getErrorMessage } from "../utils/api";
 
 const TodoPage = (): React.ReactElement => {
-	const { data: todosData, isLoading } = useTodos(30, 0);
+	const todosQuery = useTodos();
 	const addTodoMutation = useAddTodo();
-	const updateTodoMutation = useUpdateTodo();
+	const toggleTodoMutation = useToggleTodo();
 	const deleteTodoMutation = useDeleteTodo();
+	const currentUser = useCurrentUser();
+	const logout = useLogout();
+	const navigate = useNavigate();
+	const toast = useToast();
 
-	const todos = todosData?.todos || [];
+	const todos = todosQuery.data?.items ?? [];
+	const isBusy = toggleTodoMutation.isPending || deleteTodoMutation.isPending;
 
-	const handleAddTodo = (todoText: string): void => {
-		addTodoMutation.mutate({
-			todo: todoText,
-			completed: false,
-			userId: 1,
+	const showError = (error: Error): void => {
+		toast({ status: "error", title: getErrorMessage(error), isClosable: true });
+	};
+
+	const handleAddTodo = (title: string): void => {
+		addTodoMutation.mutate(title, {
+			onSuccess: () => toast({ status: "success", title: "Task added" }),
+			onError: showError,
 		});
 	};
 
-	const handleToggleTodo = (id: number): void => {
-		const todo = todos.find((t) => t.id === id);
-		if (todo) {
-			updateTodoMutation.mutate({
-				id,
-				data: { completed: !todo.completed },
-			});
-		}
+	const handleToggleTodo = (todo: (typeof todos)[number]): void => {
+		toggleTodoMutation.mutate(todo, { onError: showError });
 	};
 
 	const handleDeleteTodo = (id: number): void => {
-		deleteTodoMutation.mutate(id);
+		deleteTodoMutation.mutate(id, {
+			onSuccess: () => toast({ status: "success", title: "Task deleted" }),
+			onError: showError,
+		});
+	};
+
+	const handleLogout = (): void => {
+		logout.mutate(undefined, {
+			onSuccess: () => void navigate({ to: "/login" }),
+			onError: showError,
+		});
 	};
 
 	const bgGradient = useColorModeValue(
@@ -89,6 +110,18 @@ const TodoPage = (): React.ReactElement => {
 			</Box>
 
 			<Container maxW="6xl" position="relative" px={4} py={12}>
+				<Flex align="center" gap={4} justify="flex-end" mb={8}>
+					<Text color="gray.600">Signed in as {currentUser.data?.email}</Text>
+					<Button
+						isLoading={logout.isPending}
+						leftIcon={<FiLogOut />}
+						variant="outline"
+						onClick={handleLogout}
+					>
+						Log out
+					</Button>
+				</Flex>
+
 				{/* Stats Cards */}
 				<Grid
 					gap={6}
@@ -121,7 +154,7 @@ const TodoPage = (): React.ReactElement => {
 										Total Tasks
 									</Text>
 									<Text color={textColor} fontSize="2xl" fontWeight="bold">
-										{todos.length}
+										{todosQuery.data?.total ?? 0}
 									</Text>
 								</Box>
 							</HStack>
@@ -200,8 +233,21 @@ const TodoPage = (): React.ReactElement => {
 					onAdd={handleAddTodo}
 				/>
 
+				{todosQuery.isError ? (
+					<Alert borderRadius="xl" status="error">
+						<AlertIcon />
+						<AlertDescription flex={1}>
+							{getErrorMessage(todosQuery.error)}
+						</AlertDescription>
+						<Button size="sm" onClick={() => void todosQuery.refetch()}>
+							Retry
+						</Button>
+					</Alert>
+				) : null}
+
 				<TodoList
-					loading={isLoading}
+					isBusy={isBusy}
+					loading={todosQuery.isLoading}
 					todos={todos}
 					onDelete={handleDeleteTodo}
 					onToggle={handleToggleTodo}

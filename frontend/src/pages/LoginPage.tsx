@@ -12,67 +12,67 @@ import {
 	useToast,
 	VStack,
 } from "@chakra-ui/react";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { useLogin } from "../hooks/useAuth";
+import { useNavigate } from "@tanstack/react-router";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { FiLogIn } from "react-icons/fi";
+import { useLogin } from "../hooks/useAuth";
+import { getErrorMessage } from "../utils/api";
 
 export function LoginPage(): React.JSX.Element {
 	const login = useLogin();
 	const toast = useToast();
+	const navigate = useNavigate();
 
-	const [username, setUsername] = useState<string>("emilys");
-	const [password, setPassword] = useState<string>("emilyspass");
+	const [email, setEmail] = useState<string>("");
+	const [password, setPassword] = useState<string>("");
 	const [touchedFields, setTouchedFields] = useState<{
-		username: boolean;
+		email: boolean;
 		password: boolean;
 	}>({
-		username: false,
+		email: false,
 		password: false,
 	});
 
-	// Handle toast on login success/failure
-	useEffect((): void => {
-		if (login.isSuccess) {
-			toast({
-				description: `Welcome, ${login.data?.username}!`,
-				duration: 2500,
-				isClosable: true,
-				status: "success",
-				title: "Login successful!",
-			});
-			// Redirect to /todos after a short delay to allow the toast to be seen
-			window.location.href = "/todo";
-		}
-		if (login.isError) {
-			toast({
-				description: login.error?.message ?? "Invalid username or password.",
-				duration: 3500,
-				isClosable: true,
-				status: "error",
-				title: "Login failed!",
-			});
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [login.isSuccess, login.isError]);
-
 	function handleSubmit(event: FormEvent<HTMLFormElement>): void {
 		event.preventDefault();
-		setTouchedFields({ username: true, password: true });
-		if (username && password) {
-			login.mutate({ username, password });
-		}
+		setTouchedFields({ email: true, password: true });
+		if (!email || !password) return;
+		login.mutate(
+			{ email, password },
+			{
+				onSuccess: (user) => {
+					toast({
+						description: `Welcome, ${user.first_name ?? user.email}!`,
+						duration: 2500,
+						isClosable: true,
+						status: "success",
+						title: "Login successful!",
+					});
+					void navigate({ to: "/todo" });
+				},
+				onError: (error) => {
+					toast({
+						description: getErrorMessage(error),
+						duration: 5000,
+						isClosable: true,
+						status: "error",
+						title: "Login failed!",
+					});
+				},
+			}
+		);
 	}
 
-	function handleUsernameChange(event: ChangeEvent<HTMLInputElement>): void {
-		setUsername(event.target.value);
+	function handleEmailChange(event: ChangeEvent<HTMLInputElement>): void {
+		setEmail(event.target.value);
 	}
 
 	function handlePasswordChange(event: ChangeEvent<HTMLInputElement>): void {
 		setPassword(event.target.value);
 	}
 
-	function handleUsernameBlur(): void {
-		setTouchedFields((previous) => ({ ...previous, username: true }));
+	function handleEmailBlur(): void {
+		setTouchedFields((previous) => ({ ...previous, email: true }));
 	}
 
 	function handlePasswordBlur(): void {
@@ -106,23 +106,26 @@ export function LoginPage(): React.JSX.Element {
 					<Heading color="teal.700" mb={2} size="lg" textAlign="center">
 						Sign In
 					</Heading>
-					<form autoComplete="off" onSubmit={handleSubmit}>
+					<form onSubmit={handleSubmit}>
 						<VStack align="stretch" spacing={5}>
-							<FormControl isInvalid={touchedFields.username && !username}>
-								<FormLabel>Username</FormLabel>
+							<FormControl isInvalid={touchedFields.email && !email}>
+								<FormLabel>Email</FormLabel>
 								<Input
 									autoFocus
-									placeholder="Enter your username"
+									autoComplete="email"
+									placeholder="you@example.com"
 									size="lg"
-									value={username}
-									onBlur={handleUsernameBlur}
-									onChange={handleUsernameChange}
+									type="email"
+									value={email}
+									onBlur={handleEmailBlur}
+									onChange={handleEmailChange}
 								/>
-								<FormErrorMessage>Username is required.</FormErrorMessage>
+								<FormErrorMessage>Email is required.</FormErrorMessage>
 							</FormControl>
 							<FormControl isInvalid={touchedFields.password && !password}>
 								<FormLabel>Password</FormLabel>
 								<Input
+									autoComplete="current-password"
 									placeholder="Enter your password"
 									size="lg"
 									type="password"
@@ -135,19 +138,13 @@ export function LoginPage(): React.JSX.Element {
 							<Button
 								boxShadow="md"
 								colorScheme="teal"
-								disabled={!username || !password}
-								isLoading={Boolean(login.status === "pending")}
+								disabled={!email || !password}
+								isLoading={login.isPending}
+								leftIcon={login.isPending ? <Spinner size="sm" /> : <FiLogIn />}
 								loadingText="Signing in..."
 								mt={2}
 								size="lg"
 								type="submit"
-								leftIcon={
-									login.status === "pending" ? (
-										<Spinner size="sm" />
-									) : (
-										<FiLogIn />
-									)
-								}
 							>
 								Sign In
 							</Button>

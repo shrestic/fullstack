@@ -1,15 +1,13 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { RouterProvider } from "@tanstack/react-router";
 import type { FunctionComponent } from "./utils/types";
 import type { TanstackRouter } from "./main";
 import { TanStackRouterDevelopmentTools } from "./components/utils/development-tools/TanStackRouterDevelopmentTools";
 
-const queryClient = new QueryClient();
+type AppProps = { router: TanstackRouter; queryClient: QueryClient };
 
-type AppProps = { router: TanstackRouter };
-
-const App = ({ router }: AppProps): FunctionComponent => {
+const App = ({ router, queryClient }: AppProps): FunctionComponent => {
 	return (
 		<QueryClientProvider client={queryClient}>
 			<RouterProvider router={router} />

@@ -16,26 +16,29 @@ import {
 	CardBody,
 	useColorModeValue,
 } from "@chakra-ui/react";
-import { FiCheck, FiTrash2, FiUser, FiClock, FiPlus } from "react-icons/fi";
+import { FiCheck, FiTrash2, FiClock, FiPlus } from "react-icons/fi";
 import type { Todo } from "./types";
 
 interface TodoItemProps {
 	todo: Todo;
-	onToggle: (id: number) => void;
+	onToggle: (todo: Todo) => void;
 	onDelete: (id: number) => void;
+	isBusy: boolean;
 }
 
 interface TodoListProps {
 	todos: Array<Todo>;
-	onToggle: (id: number) => void;
+	onToggle: (todo: Todo) => void;
 	onDelete: (id: number) => void;
 	loading?: boolean;
+	isBusy?: boolean;
 }
 
 export const TodoItem = ({
 	todo,
 	onToggle,
 	onDelete,
+	isBusy,
 }: TodoItemProps): React.ReactElement => {
 	const cardBg = useColorModeValue("white", "gray.800");
 	const borderColor = useColorModeValue("gray.200", "gray.700");
@@ -63,10 +66,12 @@ export const TodoItem = ({
 				<Flex align="center" gap={4} justify="space-between">
 					<Flex align="center" flex={1} gap={4}>
 						<Checkbox
+							aria-label={`Mark "${todo.title}" as done`}
 							borderRadius="md"
 							borderWidth="2px"
 							colorScheme="purple"
 							isChecked={todo.completed}
+							isDisabled={isBusy}
 							size="lg"
 							transition="all 0.2s ease"
 							_hover={{
@@ -74,7 +79,7 @@ export const TodoItem = ({
 								transform: "scale(1.05)",
 							}}
 							onChange={() => {
-								onToggle(todo.id);
+								onToggle(todo);
 							}}
 						/>
 
@@ -88,26 +93,10 @@ export const TodoItem = ({
 								textDecoration={todo.completed ? "line-through" : "none"}
 								transition="all 0.3s ease"
 							>
-								{todo.todo}
+								{todo.title}
 							</Text>
 
 							<HStack spacing={3}>
-								<Badge
-									alignItems="center"
-									borderRadius="full"
-									colorScheme="blue"
-									display="flex"
-									fontSize="xs"
-									fontWeight="medium"
-									gap={1}
-									px={3}
-									py={1}
-									variant="subtle"
-								>
-									<Icon as={FiUser} boxSize={3} />
-									User {todo.userId}
-								</Badge>
-
 								{todo.completed && (
 									<Badge
 										alignItems="center"
@@ -131,9 +120,12 @@ export const TodoItem = ({
 					</Flex>
 
 					<Button
+						_focusVisible={{ opacity: 1 }}
 						_groupHover={{ opacity: 1 }}
+						aria-label={`Delete "${todo.title}"`}
 						borderRadius="lg"
 						colorScheme="red"
+						isDisabled={isBusy}
 						opacity={0}
 						size="sm"
 						transition="all 0.2s ease"
@@ -162,6 +154,7 @@ export const TodoList = ({
 	onToggle,
 	onDelete,
 	loading = false,
+	isBusy = false,
 }: TodoListProps): React.ReactElement => {
 	const emptyStateBg = useColorModeValue("gray.50", "gray.900");
 	const emptyStateColor = useColorModeValue("gray.500", "gray.400");
@@ -268,7 +261,12 @@ export const TodoList = ({
 						animation={`fadeInUp 0.5s ease ${index * 0.1}s forwards`}
 						opacity={0}
 					>
-						<TodoItem todo={todo} onDelete={onDelete} onToggle={onToggle} />
+						<TodoItem
+							isBusy={isBusy}
+							todo={todo}
+							onDelete={onDelete}
+							onToggle={onToggle}
+						/>
 					</Box>
 				))}
 			</VStack>

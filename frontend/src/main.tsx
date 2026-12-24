@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import React from "react";
 import ReactDOM from "react-dom/client";
@@ -7,7 +8,16 @@ import "./styles/tailwind.css";
 import "./utils/i18n.ts";
 import { Center, ChakraProvider, Spinner } from "@chakra-ui/react";
 
-const router = createRouter({ routeTree });
+const queryClient = new QueryClient();
+const router = createRouter({ routeTree, context: { queryClient } });
+
+// Failed API calls are logged, with their request id, by the axios interceptor in utils/api.ts.
+window.addEventListener("error", (event) => {
+	console.error("Uncaught error", event.message);
+});
+window.addEventListener("unhandledrejection", (event) => {
+	console.error("Unhandled promise rejection", String(event.reason));
+});
 
 export type TanstackRouter = typeof router;
 
@@ -32,7 +42,7 @@ if (!rootElement.innerHTML) {
 						</Center>
 					}
 				>
-					<App router={router} />
+					<App queryClient={queryClient} router={router} />
 				</React.Suspense>
 			</React.StrictMode>
 		</ChakraProvider>

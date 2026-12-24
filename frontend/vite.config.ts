@@ -28,5 +28,16 @@ export default defineConfig({
 	server: {
 		host: true,
 		strictPort: true,
+		// Same origin for the browser: the auth cookie works without CORS. Compose sets the
+		// target to the backend service, Playwright to its own throwaway backend.
+		proxy: {
+			"/api": process.env["API_PROXY_TARGET"] ?? "http://localhost:8000",
+		},
+	},
+	preview: {
+		strictPort: true,
+		proxy: {
+			"/api": process.env["API_PROXY_TARGET"] ?? "http://localhost:8000",
+		},
 	},
 });

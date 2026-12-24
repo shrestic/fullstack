@@ -1,26 +1,7 @@
-import logging
 from typing import Any
 
-logger = logging.getLogger(__name__)
 
-
-def log_error(message: str, error: Exception | None = None) -> None:
-    """
-    Log an error message and optionally the exception details.
-
-    Args:
-        message: Error message to log
-        error: Optional exception object
-    """
-    if error:
-        logger.error(f"{message}: {error!s}")
-    else:
-        logger.info(message)
-
-
-def format_query_params(
-    params: dict[str, Any], exclude: list[str] | None = None
-) -> dict[str, Any]:
+def format_query_params(params: dict[str, Any], exclude: list[str] | None = None) -> dict[str, Any]:
     """
     Format query parameters by removing None values and specific keys.
 

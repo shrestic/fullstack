@@ -19,7 +19,7 @@ def setup_swagger_documentation(app: FastAPI, api_prefix: str) -> None:
             return app.openapi_schema
 
         openapi_schema = get_openapi(
-            title="FastAPI Application",
+            title=app.title,
             version="1.0.0",
             description="FastAPI application with SQLAlchemy and PostgreSQL",
             routes=app.routes,

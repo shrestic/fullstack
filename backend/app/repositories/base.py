@@ -94,9 +94,7 @@ class BaseRepository[ModelType: Any]:
 
         return items, total
 
-    async def create(
-        self, *, obj_in: dict[str, Any], commit_txn: bool | None = True
-    ) -> ModelType:
+    async def create(self, *, obj_in: dict[str, Any], commit_txn: bool | None = True) -> ModelType:
         """
         Create a new record.
 

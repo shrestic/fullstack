@@ -1,67 +1,90 @@
 import logging
+import re
 import time
-from collections.abc import Callable
+import uuid
 
-from fastapi import FastAPI, Request, Response
-from starlette.middleware.base import BaseHTTPMiddleware
+from fastapi import FastAPI, status
+from fastapi.routing import iter_route_contexts
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-logger = logging.getLogger(__name__)
+from app.core.logging import request_id_var
+
+logger = logging.getLogger("app.request")
+
+REQUEST_ID_HEADER = "X-Request-ID"
+# An incoming id (e.g. from a proxy) is reused only if it cannot inject anything into logs.
+VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
+QUIET_PATHS = ("/api/v1/health", "/api/v1/health/")
 
 
-class LoggingMiddleware(BaseHTTPMiddleware):
-    """Middleware for logging requests and responses"""
+class LoggingMiddleware:
+    """One log line per request, and a request id shared by every log line and the response."""
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
-        """
-        Process the request, log timing and status code.
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+        self.template_by_route_id: dict[int, str] | None = None
 
-        Args:
-            request: The incoming request
-            call_next: The next middleware or route handler
+    def route_template(self, scope: Scope) -> str:
+        """The matched route's full path template, e.g. /api/v1/users/{id}"""
+        route = scope.get("route")
+        if route is None:
+            return "unmatched"
+        if self.template_by_route_id is None:
+            self.template_by_route_id = {
+                id(context.original_route): context.path_format
+                for context in iter_route_contexts(scope["app"].routes)
+            }
+        return self.template_by_route_id.get(id(route), route.path)
 
-        Returns:
-            The response from the next middleware or route
-        """
-        start_time = time.time()
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
 
-        # Get request details
-        method = request.method
-        url = str(request.url)
+        incoming = (
+            dict(scope["headers"]).get(REQUEST_ID_HEADER.lower().encode(), b"").decode("latin-1")
+        )
+        request_id = incoming if VALID_REQUEST_ID.match(incoming) else uuid.uuid4().hex
+        # Not reset afterwards: the unhandled-exception handler runs after this returns.
+        request_id_var.set(request_id)
+        status_code = 500
+        started = time.perf_counter()
 
-        # Log the request
-        logger.info(f"Request: {method} {url}")
+        async def send_with_request_id(message: Message) -> None:
+            nonlocal status_code
+            if message["type"] == "http.response.start":
+                status_code = message["status"]
+                message.setdefault("headers", [])
+                message["headers"].append((REQUEST_ID_HEADER.encode(), request_id.encode()))
+            await send(message)
 
-        # Process the request
         try:
-            response = await call_next(request)
-
-            # Calculate processing time
-            process_time = time.time() - start_time
-
-            # Log the response
-            logger.info(
-                f"Response: {method} {url} - Status: {response.status_code} - "
-                f"Completed in {process_time:.4f}s"
+            await self.app(scope, receive, send_with_request_id)
+        finally:
+            duration_ms = round((time.perf_counter() - started) * 1000, 1)
+            route = self.route_template(scope)
+            method = scope["method"]
+            level = (
+                logging.DEBUG
+                if scope["path"] in QUIET_PATHS and status_code < status.HTTP_500_INTERNAL_SERVER_ERROR
+                else logging.INFO
             )
-
-            # Add custom header with processing time
-            response.headers["X-Process-Time"] = str(process_time)
-
-            return response
-        except Exception as e:
-            # Log any unhandled exceptions
-            process_time = time.time() - start_time
-            logger.error(
-                f"Error: {method} {url} - Error: {e!s} - Terminated in {process_time:.4f}s"
+            logger.log(
+                level,
+                "%s %s %s %.1fms",
+                method,
+                route,
+                status_code,
+                duration_ms,
+                extra={
+                    "event": "request",
+                    "method": method,
+                    "route": route,
+                    "status": status_code,
+                    "duration_ms": duration_ms,
+                },
             )
-            raise
 
 
 def setup_logging_middleware(app: FastAPI) -> None:
-    """
-    Set up logging middleware for the application.
-
-    Args:
-        app: FastAPI application instance
-    """
     app.add_middleware(LoggingMiddleware)

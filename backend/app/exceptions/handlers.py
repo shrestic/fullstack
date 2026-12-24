@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
@@ -5,8 +7,22 @@ from starlette.exceptions import (
     HTTPException as StarletteHTTPException,
 )  # Import Starlette's HTTPException
 
+from app.core.logging import request_id_var
 from app.exceptions.http_exceptions import BaseCustomError
+from app.middlewares.logging import REQUEST_ID_HEADER
 from app.utils.response import create_response
+
+logger = logging.getLogger(__name__)
+
+
+def log_validation_failure(errors: list) -> None:
+    # Field locations only: the rejected values may be passwords or personal data.
+    fields = [".".join(str(part) for part in error["loc"]) for error in errors]
+    logger.info(
+        "validation failed: %s",
+        ", ".join(fields),
+        extra={"event": "validation_failed", "fields": fields},
+    )
 
 
 def add_exception_handlers(app: FastAPI) -> None:
@@ -29,6 +45,7 @@ def add_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(ValidationError)
     async def validation_exception_handler(request: Request, exc: ValidationError):
         """Handle Pydantic validation errors"""
+        log_validation_failure(exc.errors())
         errors = [
             f"{'.'.join(str(loc) for loc in err['loc'])}: {err['msg']}" for err in exc.errors()
         ]
@@ -43,6 +60,7 @@ def add_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def request_validation_exception_handler(request: Request, exc: RequestValidationError):
         """Handle FastAPI request validation errors"""
+        log_validation_failure(list(exc.errors()))
         errors = [
             f"{'.'.join(str(loc) for loc in err['loc'])}: {err['msg']}" for err in exc.errors()
         ]
@@ -75,10 +93,21 @@ def add_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception):
         """Handle unhandled exceptions"""
-        return create_response(
+        logger.error(
+            "unhandled %s on %s %s",
+            type(exc).__name__,
+            request.method,
+            request.url.path,
+            exc_info=exc,
+            extra={"event": "unhandled_exception"},
+        )
+        response = create_response(
             success=False,
             message="Internal server error",
             errors=["Internal server error"],
             error_code="INTERNAL_ERROR",
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
+        # This handler runs outside the logging middleware, so it adds the header itself.
+        response.headers[REQUEST_ID_HEADER] = request_id_var.get()
+        return response

@@ -4,19 +4,18 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 
 from app.api.v1.api import api_router
 from app.core.config import settings
+from app.core.logging import configure_logging
+from app.db.session import engine
 from app.exceptions.handlers import add_exception_handlers
 from app.middlewares.setup import setup_middlewares
 from app.utils.docs import setup_swagger_documentation
 from app.utils.response import create_response
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-)
+configure_logging(level=settings.LOG_LEVEL, is_json=settings.is_production)
 logger = logging.getLogger(__name__)
 
 
@@ -31,18 +30,26 @@ async def lifespan(app: FastAPI):
     Args:
         app: FastAPI application instance
     """
-    # Perform startup tasks here
-    logger.info("Starting up the application...")
+    logger.info(
+        "starting %s: %s", settings.PROJECT_NAME, settings.summary(), extra={"event": "startup"}
+    )
+    try:
+        async with engine.connect() as connection:
+            await connection.execute(text("SELECT 1"))
+        logger.info("database reachable", extra={"event": "db_connected"})
+    except Exception as exc:
+        logger.error(
+            "database unreachable at startup", exc_info=exc, extra={"event": "db_unreachable"}
+        )
 
     yield
-    # Perform shutdown tasks here
-    logger.info("Shutting down the application...")
-    # Close database connections, etc.
+    logger.info("shutting down", extra={"event": "shutdown"})
+    await engine.dispose()
 
 
 # Create FastAPI app
 app = FastAPI(
-    title="FastAPI Application",
+    title=settings.PROJECT_NAME,
     description="FastAPI application with SQLAlchemy and PostgreSQL",
     version="0.1.0",
     openapi_url=f"{settings.API_V1_STR}/openapi.json",

@@ -9,7 +9,7 @@ from app.schemas.user import UserCreate
 class TestUserServiceWithMocks:
     """test user service with mocked dependencies for isolation"""
 
-    async def test_create_user_repository_interaction(self, db_session):
+    async def test_create_user_repository_interaction(self):
         """test service properly calls repository during creation"""
         # create mock repository
         mock_repo = AsyncMock()
@@ -18,7 +18,7 @@ class TestUserServiceWithMocks:
         mock_user.email = "test@example.com"
         mock_repo.create.return_value = mock_user
 
-        service = UserService(db_session, mock_repo)
+        service = UserService(AsyncMock(), mock_repo)
         user_create = UserCreate(
             email="test@example.com",
             password="TestPassword123",
@@ -41,7 +41,7 @@ class TestUserServiceWithMocks:
 
         assert result == mock_user
 
-    async def test_get_user_repository_delegation(self, db_session):
+    async def test_get_user_repository_delegation(self):
         """test service delegates get operations to repository"""
         mock_repo = AsyncMock()
         mock_user = AsyncMock()
@@ -49,7 +49,7 @@ class TestUserServiceWithMocks:
         mock_repo.get_by_email.return_value = mock_user
         mock_repo.get_multi.return_value = ([mock_user], 1)
 
-        service = UserService(db_session, mock_repo)
+        service = UserService(AsyncMock(), mock_repo)
 
         # test get by id
         result = await service.get(1)
@@ -67,14 +67,14 @@ class TestUserServiceWithMocks:
         assert result == [mock_user]
 
     @patch("app.services.user_service.get_password_hash")
-    async def test_create_user_password_hashing_called(self, mock_hash, db_session):
+    async def test_create_user_password_hashing_called(self, mock_hash):
         """test password hashing function is called during creation"""
         mock_hash.return_value = "hashed_password_value"
         mock_repo = AsyncMock()
         mock_user = AsyncMock()
         mock_repo.create.return_value = mock_user
 
-        service = UserService(db_session, mock_repo)
+        service = UserService(AsyncMock(), mock_repo)
         user_create = UserCreate(
             email="test@example.com",
             password="PlainPassword123",

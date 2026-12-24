@@ -3,8 +3,8 @@ import os
 import secrets
 from dotenv import load_dotenv
 
-# Load environment variables from .env file
-load_dotenv(override=True)
+# Real environment variables win over the .env file
+load_dotenv()
 
 class Settings:
     """Application settings"""
@@ -32,6 +32,7 @@ class Settings:
 
     # Database settings
     POSTGRES_SERVER: str = os.getenv("POSTGRES_SERVER", "localhost")
+    POSTGRES_PORT: int = int(os.getenv("POSTGRES_PORT", "5432"))
     POSTGRES_USER: str = os.getenv("POSTGRES_USER", "postgres")
     POSTGRES_PASSWORD: str = os.getenv("POSTGRES_PASSWORD", "postgres")
     POSTGRES_DB: str = os.getenv("POSTGRES_DB", "app")
@@ -40,8 +41,6 @@ class Settings:
     
     @property
     def SQLALCHEMY_DATABASE_URI(self) -> str:
-        """Construct database URI from components using standard psycopg2"""
-        # Using synchronous driver for Python 3.13 compatibility
-        return f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_SERVER}/{self.POSTGRES_DB}"
+        return f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
 
 settings = Settings()

@@ -39,7 +39,7 @@ class TestErrorHandling:
             content="invalid json",
             headers={"Content-Type": "application/json"},
         )
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
     async def test_missing_content_type(self, client: AsyncClient):
         response = await client.post(
@@ -47,6 +47,6 @@ class TestErrorHandling:
         )
         # fastapi should handle this gracefully
         assert response.status_code in [
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
             status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
         ]

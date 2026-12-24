@@ -1,64 +1,67 @@
-import asyncio
-import os
-from dotenv import load_dotenv
+import uuid
+from collections.abc import AsyncIterator, Iterator
+
 import pytest
 import pytest_asyncio
+from alembic import command
+from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession, create_async_engine
+from testcontainers.community.postgres import PostgresContainer
 
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.ext.asyncio import async_sessionmaker
-from sqlalchemy.pool import StaticPool
-from fastapi.testclient import TestClient
-
-# Pytest override environment variables for testing
-load_dotenv(".env.test")
-
-from app.main import app
-from app.db.base_class import Base
+from app.core.config import settings
 from app.db.session import get_db
+from app.main import app
 from app.models.user import User, UserRole
-from app.schemas.user import UserCreate
 from app.repositories.user import UserRepository
+from app.schemas.user import UserCreate
 from app.services.user_service import UserService
-from app.core.security import get_password_hash
+
+POSTGRES_IMAGE = "postgres:19-alpine"  # the version compose.yaml runs
 
 
-# test database url using in-memory sqlite for better isolation
-TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
+TEST_CLIENT_ID = "test-client"
 
-# create test engine
-test_engine = create_async_engine(
-    TEST_DATABASE_URL,
-    connect_args={"check_same_thread": False},
-    poolclass=StaticPool,
-    echo=False,
-)
 
-# create test session factory
-TestAsyncSessionLocal = async_sessionmaker(
-    bind=test_engine, class_=AsyncSession, expire_on_commit=False
-)
+@pytest.fixture(autouse=True)
+def accepted_client_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "CLIENT_IDS", TEST_CLIENT_ID)
+
+
+@pytest.fixture(scope="session")
+def database_url() -> Iterator[str]:
+    """One migrated Postgres per test run; started only by tests that need a database."""
+    with PostgresContainer(POSTGRES_IMAGE, driver="asyncpg") as postgres:
+        url = postgres.get_connection_url()
+        alembic_config = Config("alembic.ini")
+        alembic_config.set_main_option("sqlalchemy.url", url)
+        alembic_config.attributes["configure_logger"] = False
+        command.upgrade(alembic_config, "head")
+        yield url
+
+
+@pytest_asyncio.fixture(scope="session")
+async def engine(database_url: str) -> AsyncIterator[AsyncEngine]:
+    engine = create_async_engine(database_url)
+    yield engine
+    await engine.dispose()
 
 
 @pytest_asyncio.fixture
-async def setup_test_db():
-    """setup test database schema for each test"""
-    async with test_engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    yield
-    async with test_engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+async def connection(engine: AsyncEngine) -> AsyncIterator[AsyncConnection]:
+    async with engine.connect() as connection:
+        transaction = await connection.begin()
+        yield connection
+        await transaction.rollback()
 
 
 @pytest_asyncio.fixture
-async def db_session(setup_test_db):
-    """provide database session for tests"""
-    async with TestAsyncSessionLocal() as session:
-        try:
-            yield session
-        finally:
-            await session.rollback()
-            await session.close()
+async def db_session(connection: AsyncConnection) -> AsyncIterator[AsyncSession]:
+    # Commits inside the app become savepoints, so the outer rollback still undoes them.
+    async with AsyncSession(
+        bind=connection, join_transaction_mode="create_savepoint", expire_on_commit=False
+    ) as session:
+        yield session
 
 
 @pytest_asyncio.fixture
@@ -76,8 +79,6 @@ async def user_service(db_session, user_repository) -> UserService:
 @pytest_asyncio.fixture
 async def test_user_data() -> dict[str, str]:
     """provide test user data"""
-    import uuid
-
     unique_id = str(uuid.uuid4())[:8]
     return {
         "email": f"test{unique_id}@example.com",
@@ -108,8 +109,6 @@ async def created_user(
 @pytest_asyncio.fixture
 async def test_admin_data() -> dict:
     """provide test admin user data"""
-    import uuid
-
     unique_id = str(uuid.uuid4())[:8]
     return {
         "email": f"admin{unique_id}@example.com",
@@ -132,28 +131,18 @@ async def created_admin(
     return admin
 
 
-async def override_get_db():
-    async with TestAsyncSessionLocal() as session:
-        yield session
-
-
 @pytest_asyncio.fixture
-async def client(setup_test_db):
+async def client(db_session: AsyncSession) -> AsyncIterator[AsyncClient]:
     """provide async http client for functional tests"""
+
+    async def override_get_db() -> AsyncIterator[AsyncSession]:
+        yield db_session
+
     app.dependency_overrides[get_db] = override_get_db
     async with AsyncClient(
         transport=ASGITransport(app=app),
         base_url="http://test",
-        headers={"X-Client-ID": "test-client"},
+        headers={"X-Client-ID": TEST_CLIENT_ID},
     ) as ac:
         yield ac
-    app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def sync_client():
-    """provide sync test client for simple tests"""
-    app.dependency_overrides[get_db] = override_get_db
-    with TestClient(app) as client:
-        yield client
     app.dependency_overrides.clear()

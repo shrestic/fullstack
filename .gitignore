@@ -1,0 +1,13 @@
+# Local configuration and secrets: .env.example is the reference
+.env
+.env.*
+!.env.example
+
+# Database backups (make backup)
+backups/
+
+# Quality gate state (Claude Code hook)
+.claude/gate-skips.json
+.claude/gate-report.md
+.claude/review-cache/
+.claude/layer-cache.json

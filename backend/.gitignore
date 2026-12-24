@@ -44,9 +44,6 @@ nosetests.xml
 *.sqlite3
 *.db
 
-# Alembic
-alembic/versions/*.py
-!alembic/versions/__init__.py
 
 # Logs
 logs/
@@ -93,9 +90,6 @@ $RECYCLE.BIN/
 # JWT tokens
 *.pem
 
-# Docker
-.dockerignore
-docker-compose.override.yml
 
 # Celery/Redis
 celerybeat-schedule

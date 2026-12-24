@@ -28,7 +28,7 @@ API_ROUTES = sorted(
 
 
 def test_public_list_matches_real_routes():
-    assert PUBLIC_ROUTES <= set(API_ROUTES)
+    assert PUBLIC_ROUTES.issubset(API_ROUTES)
 
 
 @pytest.mark.functional

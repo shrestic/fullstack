@@ -23,7 +23,7 @@
 ## Dependency Management
 
 - Use virtual environments for project isolation
-- Manage dependencies with requirements.txt or poetry
+- Manage dependencies with uv (pyproject.toml and uv.lock)
 - Specify version constraints for dependencies
 - Use dependency groups for development, testing, and production
 - Pin exact versions in deployment environments

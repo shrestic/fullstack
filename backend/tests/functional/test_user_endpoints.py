@@ -180,10 +180,9 @@ class TestFullUserFlow:
         login_response = await client.post("/api/v1/auth/login", json=login_data)
         assert login_response.status_code == status.HTTP_200_OK
 
-        token = login_response.json()["data"]
-        headers = {"Authorization": f"Bearer {token}"}
+        headers = {}  # the client sends the auth cookie set by login
 
-        # step 3: access protected endpoint with token
+        # step 3: access protected endpoint with the cookie
         me_response = await client.get("/api/v1/users/me", headers=headers)
         assert me_response.status_code == status.HTTP_200_OK
 
@@ -210,8 +209,7 @@ class TestFullUserFlow:
         login_response = await client.post("/api/v1/auth/login", json=login_data)
         assert login_response.status_code == status.HTTP_200_OK
 
-        token = login_response.json()["data"]
-        headers = {"Authorization": f"Bearer {token}"}
+        headers = {}  # the client sends the auth cookie set by login
 
         # access admin-only endpoint
         users_response = await client.get("/api/v1/users/", headers=headers)

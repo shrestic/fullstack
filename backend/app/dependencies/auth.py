@@ -1,24 +1,32 @@
-from fastapi import Depends
+import logging
+
+from fastapi import Depends, Request
 from fastapi.security import OAuth2PasswordBearer
 
 from app.core.config import settings
-from app.core.security import verify_token
+from app.core.security import ACCESS_TOKEN_COOKIE, verify_token
 from app.dependencies.services import get_user_service
 from app.exceptions.http_exceptions import BadRequestError, UnauthorizedError
 from app.schemas.user import UserResponse
 from app.services.user_service import UserService
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/token")
+logger = logging.getLogger(__name__)
+
+# Browsers authenticate with the httpOnly cookie; Swagger and scripts may send a bearer token.
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/token", auto_error=False)
 
 
 async def get_current_user(
-    token: str = Depends(oauth2_scheme), user_service: UserService = Depends(get_user_service)
+    request: Request,
+    bearer_token: str | None = Depends(oauth2_scheme),
+    user_service: UserService = Depends(get_user_service),
 ):
     """
-    Get the current authenticated user from the token.
+    Get the current authenticated user from the bearer token or the auth cookie.
 
     Args:
-        token: JWT access token
+        request: Incoming request, read for the auth cookie
+        bearer_token: JWT access token from the Authorization header, if any
         user_service: User service for database operations
 
     Returns:
@@ -27,14 +35,20 @@ async def get_current_user(
     Raises:
         UnauthorizedError: If authentication fails
     """
+    token = bearer_token or request.cookies.get(ACCESS_TOKEN_COOKIE)
+    if not token:
+        raise UnauthorizedError(error_code="NOT_AUTHENTICATED", detail="Not authenticated")
+
     payload = verify_token(token)
     if payload is None:
+        logger.info("auth rejected: invalid or expired token", extra={"event": "auth_rejected"})
         raise UnauthorizedError(
             error_code="INVALID_CREDENTIALS", detail="Could not validate credentials"
         )
 
     user = await user_service.get_by_email(payload.get("email"))
     if user is None:
+        logger.info("auth rejected: token for unknown user", extra={"event": "auth_rejected"})
         raise UnauthorizedError(
             error_code="INVALID_CREDENTIALS", detail="Could not validate credentials"
         )
@@ -53,6 +67,10 @@ async def get_current_active_user(current_user: UserResponse = Depends(get_curre
         BadRequestError: If the user is inactive
     """
     if current_user.is_active is False:
+        logger.info(
+            "auth rejected: inactive user",
+            extra={"event": "auth_rejected", "user_id": current_user.id},
+        )
         raise BadRequestError(error_code="INACTIVE_USER", detail="Inactive user")
 
     return current_user
@@ -91,6 +109,12 @@ def authorize(allowed_roles: list[str] | None = None):
         if allowed_roles:
             user_role = current_user.role
             if user_role not in allowed_roles:
+                logger.info(
+                    "access denied: role %s not in %s",
+                    user_role,
+                    allowed_roles,
+                    extra={"event": "access_denied", "user_id": current_user.id},
+                )
                 raise UnauthorizedError(
                     error_code="ACCESS_FORBIDDEN", detail="Access forbidden: insufficient role"
                 )

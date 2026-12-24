@@ -66,7 +66,8 @@ class LoggingMiddleware:
             method = scope["method"]
             level = (
                 logging.DEBUG
-                if scope["path"] in QUIET_PATHS and status_code < status.HTTP_500_INTERNAL_SERVER_ERROR
+                if scope["path"] in QUIET_PATHS
+                and status_code < status.HTTP_500_INTERNAL_SERVER_ERROR
                 else logging.INFO
             )
             logger.log(

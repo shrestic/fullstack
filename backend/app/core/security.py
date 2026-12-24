@@ -9,6 +9,7 @@ from app.core.config import settings
 # so truncate consistently for both hashing and verification.
 BCRYPT_MAX_BYTES = 72
 BCRYPT_ROUNDS = 12
+ACCESS_TOKEN_COOKIE = "access_token"
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:

@@ -1,9 +1,13 @@
+import logging
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import get_password_hash
+from app.core.security import get_password_hash, verify_password
 from app.models.user import User, UserRole
 from app.repositories.user import UserRepository
 from app.schemas.user import UserCreate, UserUpdate
+
+logger = logging.getLogger(__name__)
 
 
 class UserService:
@@ -22,16 +26,44 @@ class UserService:
         result = await self.user_repo.get_by_email(email)
         return result
 
+    async def authenticate(self, email: str, password: str) -> User | None:
+        """The user these credentials belong to, or None"""
+        user = await self.user_repo.get_by_email(email)
+        if (
+            user is None
+            or not user.hashed_password
+            or not verify_password(password, user.hashed_password)
+        ):
+            reason = "unknown email" if user is None else "wrong password"
+            logger.info(
+                "login failed: %s",
+                reason,
+                extra={"event": "login_failed", "user_id": user.id if user else None},
+            )
+            return None
+        logger.info("login succeeded", extra={"event": "login_succeeded", "user_id": user.id})
+        return user
+
     async def get_visible(self, viewer: User, user_id: int) -> User | None:
         """Get a user the viewer may see: themselves, or anyone for an admin"""
         if viewer.role != UserRole.ADMIN.value and viewer.id != user_id:
+            logger.info(
+                "access denied: other user's profile",
+                extra={"event": "access_denied", "user_id": viewer.id},
+            )
             return None
         return await self.user_repo.get(user_id)
 
     async def get_visible_by_email(self, viewer: User, email: str) -> User | None:
         """Get a user by email if the viewer may see them"""
         user = await self.user_repo.get_by_email(email)
-        if user is None or (viewer.role != UserRole.ADMIN.value and viewer.id != user.id):
+        if user is None:
+            return None
+        if viewer.role != UserRole.ADMIN.value and viewer.id != user.id:
+            logger.info(
+                "access denied: other user's profile",
+                extra={"event": "access_denied", "user_id": viewer.id},
+            )
             return None
         return user
 

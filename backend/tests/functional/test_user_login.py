@@ -24,9 +24,12 @@ class TestUserAuthentication:
 
         assert data["success"] is True
         assert data["message"] == "User logged in successfully"
-        assert isinstance(data["data"], str)  # jwt token
-        assert len(data["data"]) > 20  # jwt tokens are long
-        assert data["data"].count(".") == 2  # jwt format
+        assert data["data"]["email"] == created_user.email
+        assert "access_token" not in response.text  # the token lives only in the cookie
+        cookie = response.headers["set-cookie"].lower()
+        assert cookie.startswith("access_token=")
+        assert "httponly" in cookie
+        assert "samesite=strict" in cookie
 
     async def test_login_invalid_email(self, client: AsyncClient):
         """test login fails with non-existent email"""

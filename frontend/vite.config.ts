@@ -1,6 +1,4 @@
 import react from "@vitejs/plugin-react-swc";
-import path from "node:path";
-import { normalizePath } from "vite";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 import { defineConfig } from "vitest/config";
 import tailwindcss from "@tailwindcss/vite";
@@ -13,8 +11,10 @@ export default defineConfig({
 		viteStaticCopy({
 			targets: [
 				{
-					src: normalizePath(path.resolve("./src/assets/locales")),
-					dest: normalizePath(path.resolve("./dist")),
+					// dist/locales/<lng>/translations.json, the path i18n loads in production
+					src: "src/assets/locales",
+					dest: ".",
+					rename: { stripBase: 2 },
 				},
 			],
 		}),

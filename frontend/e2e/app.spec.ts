@@ -98,3 +98,10 @@ test("the login page explains the rate limit", async ({ page }) => {
 		page.getByText("Too many attempts. Try again in 42 seconds.")
 	).toBeVisible();
 });
+
+test("the built app serves its translation files", async ({ request }) => {
+	const response = await request.get("/locales/en/translations.json");
+
+	expect(response.headers()["content-type"]).toContain("application/json");
+	expect(await response.json()).toHaveProperty("home");
+});

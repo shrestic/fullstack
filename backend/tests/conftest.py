@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession, c
 from testcontainers.community.postgres import PostgresContainer
 
 from alembic import command
-from app.db.session import get_db
+from app.db.session import AsyncSessionLocal, get_db
 from app.main import app
 from app.models.user import User, UserRole
 from app.repositories.user import UserRepository
@@ -49,8 +49,9 @@ async def connection(engine: AsyncEngine) -> AsyncIterator[AsyncConnection]:
 @pytest_asyncio.fixture
 async def db_session(connection: AsyncConnection) -> AsyncIterator[AsyncSession]:
     # Commits inside the app become savepoints, so the outer rollback still undoes them.
-    async with AsyncSession(
-        bind=connection, join_transaction_mode="create_savepoint", expire_on_commit=False
+    # The app's own session factory, so tests see the same commit/expiry behaviour as production.
+    async with AsyncSessionLocal(
+        bind=connection, join_transaction_mode="create_savepoint"
     ) as session:
         yield session
 
